@@ -15,8 +15,8 @@ $(function initProfilePage() {
       return '';
     }
     return me.phone_verified
-      ? '<span class="badge badge-success">подтверждён</span>'
-      : '<span class="badge">не подтверждён</span>';
+      ? '<span class="badge badge-success">verified</span>'
+      : '<span class="badge">unverified</span>';
   }
 
   function fill(me, departments) {
@@ -30,7 +30,7 @@ $(function initProfilePage() {
       const indent = '  '.repeat(department.depth);
       return `<option value="${department.id}">${indent}${escHtml(department.name)}</option>`;
     });
-    $('#department').html(`<option value="">Не указано</option>${options.join('')}`);
+    $('#department').html(`<option value="">None</option>${options.join('')}`);
     $('#department').val(me.department ? String(me.department.id) : '');
   }
 
@@ -57,7 +57,7 @@ $(function initProfilePage() {
       });
       $('#phoneBadge').html(phoneBadge(me));
       $('.user-link').text(`@${me.username}`);
-      toast('Профиль сохранён.', 'success');
+      toast('Profile saved.', 'success');
     } catch (error) {
       showErrors($form, error);
     } finally {

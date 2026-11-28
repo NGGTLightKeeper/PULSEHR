@@ -1,5 +1,7 @@
 // Copyright NGGT.LightKeeper. All Rights Reserved.
 
+export const LOCALE = 'en-US';
+
 // Text.
 // Escape text for HTML.
 export function escHtml(value) {
@@ -15,14 +17,20 @@ export function formatDate(value) {
   if (!value) {
     return '—';
   }
-  return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const options = { day: 'numeric', month: 'long', year: 'numeric' };
+  if (dateOnly) {
+    // Keep the calendar day when a date without a time represents a submission date.
+    options.timeZone = 'UTC';
+  }
+  return new Date(value).toLocaleDateString(LOCALE, options);
 }
 
 export function formatDateTime(value) {
   if (!value) {
     return '—';
   }
-  return new Date(value).toLocaleString('ru-RU', {
+  return new Date(value).toLocaleString(LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -31,21 +39,8 @@ export function formatDateTime(value) {
   });
 }
 
-// Pick the Russian word form for a count: plural(5, 'ответ', 'ответа', 'ответов').
-export function plural(count, one, few, many) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) {
-    return one;
-  }
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return few;
-  }
-  return many;
-}
-
 export function percent(value) {
-  return value === null || value === undefined ? '—' : `${String(value).replace('.', ',')}%`;
+  return value === null || value === undefined ? '—' : `${value}%`;
 }
 
 // Return the "next" page from the address when it is a path of this site.
@@ -72,7 +67,7 @@ export function startCountdown($button, seconds, label) {
       $button.prop('disabled', false).text(label);
       return;
     }
-    $button.prop('disabled', true).text(`${label} (${left} с)`);
+    $button.prop('disabled', true).text(`${label} (${left}s)`);
     left -= 1;
   }
 
@@ -105,7 +100,7 @@ export function showErrors($form, error) {
 
   if (!shownOnField) {
     const $target = $form.find('.form-actions').first();
-    const $error = $('<div class="form-error" role="alert">').text(error.message || 'Что-то пошло не так.');
+    const $error = $('<div class="form-error" role="alert">').text(error.message || 'Something went wrong.');
     if ($target.length) {
       $error.insertBefore($target);
     } else {
@@ -132,7 +127,7 @@ export function toast(message, type) {
 
 // Show the error message of a failed request.
 export function toastError(error) {
-  toast((error && error.message) || 'Что-то пошло не так.', 'error');
+  toast((error && error.message) || 'Something went wrong.', 'error');
 }
 
 
@@ -182,14 +177,14 @@ export function confirmDialog(options) {
     const $body = $('<div>');
     $('<div class="dialog-message">').text(options.message || '').appendTo($body);
     const $actions = $('<div class="dialog-actions">').appendTo($body);
-    const $cancel = $('<button type="button" class="btn">').text(options.cancelText || 'Отмена').appendTo($actions);
+    const $cancel = $('<button type="button" class="btn">').text(options.cancelText || 'Cancel').appendTo($actions);
     const $confirm = $('<button type="button" class="btn">')
       .addClass(options.danger ? 'btn-danger' : 'btn-primary')
-      .text(options.confirmText || 'Подтвердить')
+      .text(options.confirmText || 'Confirm')
       .appendTo($actions);
 
     const dialog = openDialog({
-      title: options.title || 'Подтверждение',
+      title: options.title || 'Confirmation',
       $body,
       onClose: function onClose() {
         resolve(result);
@@ -214,8 +209,8 @@ export function promptDialog(options) {
     }
     const $input = $('<input class="input" type="text" maxlength="200" required>').val(options.value || '').appendTo($body);
     const $actions = $('<div class="dialog-actions">').appendTo($body);
-    const $cancel = $('<button type="button" class="btn">').text('Отмена').appendTo($actions);
-    $('<button type="submit" class="btn btn-primary">').text(options.confirmText || 'Сохранить').appendTo($actions);
+    const $cancel = $('<button type="button" class="btn">').text('Cancel').appendTo($actions);
+    $('<button type="submit" class="btn btn-primary">').text(options.confirmText || 'Save').appendTo($actions);
 
     const dialog = openDialog({
       title: options.title,

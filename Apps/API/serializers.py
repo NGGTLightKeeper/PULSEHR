@@ -81,7 +81,7 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate(self, data: dict) -> dict:
         if not data.get("department_id") and Department.objects.exists():
-            raise serializers.ValidationError({"department_id": "Выберите подразделение."})
+            raise serializers.ValidationError({"department_id": "Select a department."})
         return data
 
 
@@ -112,7 +112,7 @@ class PushSubscriptionSerializer(serializers.Serializer):
 
     def validate_keys(self, keys: dict) -> dict:
         if not keys.get("p256dh") or not keys.get("auth"):
-            raise serializers.ValidationError("Нужны ключи p256dh и auth.")
+            raise serializers.ValidationError("Both p256dh and auth keys are required.")
         return keys
 
 
@@ -156,7 +156,7 @@ class StructureSerializer(serializers.Serializer):
 # HR surveys
 
 class SurveyCreateSerializer(serializers.Serializer):
-    title = serializers.CharField(max_length=200, required=False, default="Новый опрос")
+    title = serializers.CharField(max_length=200, required=False, default="New survey")
     description = serializers.CharField(required=False, allow_blank=True, default="")
     mode = serializers.ChoiceField(choices=SurveyMode.choices, required=False, default=SurveyMode.ANONYMOUS)
     template = serializers.ChoiceField(choices=["enps"], required=False, allow_null=True, default=None)
@@ -177,7 +177,7 @@ class SurveySettingsSerializer(serializers.Serializer):
 
     def validate_cascade_channels(self, value: list[str]) -> list[str]:
         if len(set(value)) != len(value):
-            raise serializers.ValidationError("Каналы не должны повторяться.")
+            raise serializers.ValidationError("Each channel can only appear once.")
         return value
 
 

@@ -13,7 +13,7 @@ import {
 } from '../common.js';
 
 // Roles an HR can give.
-const ROLES = { employee: 'Сотрудник', hr: 'HR', admin: 'Администратор' };
+const ROLES = { employee: 'Employee', hr: 'HR', admin: 'Administrator' };
 
 // HR directory.
 // Manage the department tree and the roles, departments and access of employees.
@@ -38,16 +38,16 @@ $(function initEmployeesPage() {
         return `
           <div class="dept-row" style="padding-left:${department.depth * 22 + 4}px">
             <span class="dept-name">${escHtml(department.name)}</span>
-            <span class="muted small">${department.employees} сотр.</span>
-            <button type="button" class="btn btn-ghost btn-sm" data-rename="${department.id}">Переименовать</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-remove="${department.id}">Удалить</button>
+            <span class="muted small">${department.employees} employees</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-rename="${department.id}">Rename</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-remove="${department.id}">Delete</button>
           </div>`;
       }).join('')
-      : '<div class="empty">Подразделений пока нет. Добавьте первое выше.</div>');
+      : '<div class="empty">No departments yet. Add one above.</div>');
 
-    $('#parentSelect').html(departmentOptions('', 'Верхний уровень'));
+    $('#parentSelect').html(departmentOptions('', 'Top level'));
     const filter = $('#departmentFilter').val();
-    $('#departmentFilter').html(departmentOptions(filter, 'Все подразделения'));
+    $('#departmentFilter').html(departmentOptions(filter, 'All departments'));
   }
 
   async function loadDepartments() {
@@ -66,7 +66,7 @@ $(function initEmployeesPage() {
       return `<option value="${role}" ${user.role === role ? 'selected' : ''}>${ROLES[role]}</option>`;
     }).join('');
     const phone = user.phone
-      ? `${escHtml(user.phone)} ${user.phone_verified ? '' : '<span class="badge">не подтверждён</span>'}`
+      ? `${escHtml(user.phone)} ${user.phone_verified ? '' : '<span class="badge">unverified</span>'}`
       : '<span class="muted">—</span>';
     const telegram = user.telegram_username
       ? `<span class="badge ${user.telegram_verified ? 'badge-success' : 'badge-warning'}">@${escHtml(user.telegram_username)}</span>`
@@ -76,9 +76,9 @@ $(function initEmployeesPage() {
         <td><div class="employee-name">@${escHtml(user.username)}</div><div class="muted small">${escHtml(user.email)}</div></td>
         <td class="small">${phone}</td>
         <td>${telegram} ${user.push_enabled ? '<span class="badge badge-info">push</span>' : ''}</td>
-        <td><select class="select select-sm" data-employee-field="department_id">${departmentOptions(user.department ? user.department.id : '', 'Не указано')}</select></td>
+        <td><select class="select select-sm" data-employee-field="department_id">${departmentOptions(user.department ? user.department.id : '', 'None')}</select></td>
         <td><select class="select select-sm" data-employee-field="role">${roles}</select></td>
-        <td><label class="check small"><input type="checkbox" data-employee-field="is_active" ${user.is_active ? 'checked' : ''}><span>Активен</span></label></td>
+        <td><label class="check small"><input type="checkbox" data-employee-field="is_active" ${user.is_active ? 'checked' : ''}><span>Active</span></label></td>
       </tr>`;
   }
 
@@ -95,10 +95,10 @@ $(function initEmployeesPage() {
       const users = await getJson(`/api/v1/hr/employees/?${params.toString()}`);
       $('#employees').html(users.length
         ? `<table class="table">
-             <thead><tr><th>Сотрудник</th><th>Телефон</th><th>Каналы</th><th>Подразделение</th><th>Роль</th><th>Доступ</th></tr></thead>
+             <thead><tr><th>Employee</th><th>Phone</th><th>Channels</th><th>Department</th><th>Role</th><th>Access</th></tr></thead>
              <tbody>${users.map(employeeRow).join('')}</tbody>
            </table>`
-        : '<div class="empty">Никого не нашлось.</div>');
+        : '<div class="empty">No employees found.</div>');
     } catch (error) {
       toastError(error);
     }
@@ -129,7 +129,7 @@ $(function initEmployeesPage() {
 
   $('#departments').on('click', '[data-rename]', async function onRename() {
     const department = departments.find((item) => item.id === Number($(this).data('rename')));
-    const name = await promptDialog({ title: 'Переименовать подразделение', value: department.name });
+    const name = await promptDialog({ title: 'Rename department', value: department.name });
     if (!name) {
       return;
     }
@@ -145,9 +145,9 @@ $(function initEmployeesPage() {
   $('#departments').on('click', '[data-remove]', async function onRemove() {
     const department = departments.find((item) => item.id === Number($(this).data('remove')));
     const confirmed = await confirmDialog({
-      title: `Удалить «${department.name}»?`,
-      message: 'Сотрудники подразделения останутся без подразделения.',
-      confirmText: 'Удалить',
+      title: `Delete “${department.name}”?`,
+      message: 'Employees in this department will be left without a department.',
+      confirmText: 'Delete',
       danger: true
     });
     if (!confirmed) {
@@ -172,7 +172,7 @@ $(function initEmployeesPage() {
     }
     try {
       await patchJson(`/api/v1/hr/employees/${userId}/`, { [field]: value });
-      toast('Сохранено.', 'success');
+      toast('Saved.', 'success');
     } catch (error) {
       toastError(error);
       loadEmployees();

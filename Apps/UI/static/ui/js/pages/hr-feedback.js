@@ -4,7 +4,7 @@ import { getJson, patchJson } from '../api.js';
 import { clearErrors, escHtml, formatDate, setBusy, showErrors, toast, toastError } from '../common.js';
 
 // Feedback statuses in the order of processing.
-const STATUSES = { new: 'Новое', in_progress: 'В работе', closed: 'Закрыто' };
+const STATUSES = { new: 'New', in_progress: 'In progress', closed: 'Closed' };
 
 // HR feedback inbox.
 // Filter by status, move feedback through the statuses and answer signed feedback.
@@ -17,14 +17,14 @@ $(function initFeedbackPage() {
     }).join('');
     const author = item.author
       ? `<span class="badge badge-info">@${escHtml(item.author)}</span>`
-      : '<span class="badge">Анонимно</span>';
+      : '<span class="badge">Anonymous</span>';
     const reply = item.is_anonymous
       ? ''
       : `<form class="form" data-reply="${item.id}" novalidate>
            <div class="field">
-             <textarea class="textarea" name="reply" rows="2" maxlength="4000" placeholder="Ответ сотруднику — он увидит его в своём центре">${escHtml(item.reply)}</textarea>
+             <textarea class="textarea" name="reply" rows="2" maxlength="4000" placeholder="Write a reply. The employee will see it in their feedback center.">${escHtml(item.reply)}</textarea>
            </div>
-           <div class="form-actions"><button class="btn btn-sm" type="submit">Сохранить ответ</button></div>
+           <div class="form-actions"><button class="btn btn-sm" type="submit">Save reply</button></div>
          </form>`;
 
     return `
@@ -41,7 +41,7 @@ $(function initFeedbackPage() {
   async function load() {
     try {
       const items = await getJson(`/api/v1/hr/feedback/${status ? `?status=${status}` : ''}`);
-      $('#feedbackList').html(items.length ? items.map(itemHtml).join('') : '<div class="card empty">Обращений нет.</div>');
+      $('#feedbackList').html(items.length ? items.map(itemHtml).join('') : '<div class="card empty">No feedback.</div>');
     } catch (error) {
       toastError(error);
     }
@@ -57,7 +57,7 @@ $(function initFeedbackPage() {
   $('#feedbackList').on('change', '[data-status-select]', async function onStatus() {
     try {
       await patchJson(`/api/v1/hr/feedback/${$(this).data('status-select')}/`, { status: $(this).val() });
-      toast('Статус изменён.', 'success');
+      toast('Status updated.', 'success');
     } catch (error) {
       toastError(error);
     }
@@ -71,7 +71,7 @@ $(function initFeedbackPage() {
     setBusy($button, true);
     try {
       await patchJson(`/api/v1/hr/feedback/${$form.data('reply')}/`, { reply: $form.find('[name=reply]').val() });
-      toast('Ответ сохранён.', 'success');
+      toast('Reply saved.', 'success');
     } catch (error) {
       showErrors($form, error);
     } finally {

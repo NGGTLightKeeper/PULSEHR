@@ -2,61 +2,61 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Регистрация{% endblock %}
+{% block title %}Sign up{% endblock %}
 
 {% block auth_content %}
     {# Step 1: the account data. #}
     <form class="form" id="registerForm" novalidate>
-        <h1>Регистрация</h1>
+        <h1>Sign up</h1>
         <div class="field">
-            <label for="email">Рабочий e-mail</label>
+            <label for="email">Work email</label>
             <input class="input" id="email" name="email" type="email" autocomplete="email" required autofocus>
         </div>
         <div class="field">
-            <label for="username">Имя пользователя</label>
+            <label for="username">Username</label>
             <input class="input" id="username" name="username" autocomplete="username" maxlength="32" required>
-            <span class="field-hint">Его видят вместо ваших контактов: в опросах и в профиле.</span>
+            <span class="field-hint">This name appears on your profile and in identified surveys.</span>
         </div>
         <div class="field">
-            <label for="phone">Телефон</label>
-            <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" required>
-            <span class="field-hint">Номер пока не подтверждается — в профиле он будет с отметкой «не подтверждён».</span>
+            <label for="phone">Phone number</label>
+            <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+1 202 555 0147" required>
+            <span class="field-hint">Your profile will show this phone number as unverified.</span>
         </div>
         <div class="field" id="departmentField">
-            <label for="department">Подразделение</label>
+            <label for="department">Department</label>
             <select class="select" id="department" name="department_id"></select>
         </div>
         <div class="field">
-            <label for="telegram">Telegram <span class="muted">(необязательно)</span></label>
+            <label for="telegram">Telegram <span class="muted">(optional)</span></label>
             <input class="input" id="telegram" name="telegram_username" placeholder="@username" maxlength="33" autocomplete="off">
-            <span class="field-hint">Подтвердите его через бота после регистрации — туда будут приходить коды и опросы.</span>
+            <span class="field-hint">Link Telegram after signing up to receive sign-in codes and survey invitations.</span>
         </div>
         <div class="form-actions">
-            <button class="btn btn-primary btn-block" type="submit">Получить код на почту</button>
+            <button class="btn btn-primary btn-block" type="submit">Email me a code</button>
         </div>
     </form>
 
     {# Step 2: the code from the e-mail. #}
     <form class="form hidden" id="codeForm" novalidate>
-        <h1>Подтвердите почту</h1>
-        <p class="muted">Код отправлен на <span id="codeEmail"></span>.</p>
+        <h1>Verify your email</h1>
+        <p class="muted">We sent a code to <span id="codeEmail"></span>.</p>
         <div class="field">
-            <label for="code">Код из письма</label>
+            <label for="code">Email verification code</label>
             <input class="input code-input" id="code" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
-            <span class="field-hint">Код действует 10 минут.</span>
+            <span class="field-hint">The code expires in 10 minutes.</span>
         </div>
         <div class="form-actions stack">
-            <button class="btn btn-primary btn-block" type="submit">Создать аккаунт</button>
+            <button class="btn btn-primary btn-block" type="submit">Create account</button>
             <div class="row-between">
-                <button class="btn btn-ghost btn-sm" type="button" id="backBtn">← Изменить данные</button>
-                <button class="btn btn-ghost btn-sm" type="button" id="resendBtn">Отправить код ещё раз</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="backBtn">← Edit details</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="resendBtn">Resend code</button>
             </div>
         </div>
     </form>
 {% endblock %}
 
 {% block auth_footer %}
-    <p class="auth-footer">Уже есть аккаунт? <a href="/login/">Войти</a></p>
+    <p class="auth-footer">Already have an account? <a href="/login/">Sign in</a></p>
 {% endblock %}
 
 {% block scripts %}

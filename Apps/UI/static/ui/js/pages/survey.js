@@ -16,27 +16,27 @@ $(function initSurveyPage() {
       return `
         <div class="alert">
           <div>
-            <strong>Опрос анонимный.</strong>
-            <div class="small muted">Ответы хранятся отдельно от профиля: без имени, контактов и времени, только с датой.
-            HR видит итоги, только когда ответов достаточно, чтобы никого нельзя было узнать.
-            Не указывайте в свободных ответах то, что может вас выдать.</div>
+            <strong>This survey is anonymous.</strong>
+            <div class="small muted">Answers are stored separately from your profile with only the submission date.
+            HR can see results once enough employees have responded.
+            Avoid details that could identify you in free-text answers.</div>
           </div>
         </div>`;
     }
     return `
       <div class="alert">
         <div>
-          <strong>Опрос не анонимный.</strong>
-          <div class="small muted">HR увидит ваши ответы вместе с именем пользователя @${escHtml(survey.username)}.</div>
+          <strong>This survey is identified.</strong>
+          <div class="small muted">HR can see your answers alongside your username @${escHtml(survey.username)}.</div>
         </div>
       </div>`;
   }
 
   function closedMessage(survey) {
     const text = survey.completed
-      ? 'Вы уже прошли этот опрос.'
-      : `Опрос ${survey.status === 'closed' ? 'завершён' : 'пока недоступен'}.`;
-    return `<div class="card"><p>${text}</p><a class="btn" href="/">На главную</a></div>`;
+      ? 'You have already completed this survey.'
+      : `This survey ${survey.status === 'closed' ? 'has closed' : 'is not available yet'}.`;
+    return `<div class="card"><p>${text}</p><a class="btn" href="/">Back to home</a></div>`;
   }
 
   async function load() {
@@ -44,7 +44,7 @@ $(function initSurveyPage() {
     try {
       survey = await getJson(`/api/v1/surveys/${surveyId}/`);
     } catch (error) {
-      $page.html(`<div class="card"><p>${escHtml(error.message)}</p><a class="btn" href="/">На главную</a></div>`);
+      $page.html(`<div class="card"><p>${escHtml(error.message)}</p><a class="btn" href="/">Back to home</a></div>`);
       return;
     }
 
@@ -54,7 +54,7 @@ $(function initSurveyPage() {
       return;
     }
 
-    const deadline = survey.ends_at ? `<span class="muted small">Открыт до ${formatDate(survey.ends_at)}</span>` : '';
+    const deadline = survey.ends_at ? `<span class="muted small">Open until ${formatDate(survey.ends_at)}</span>` : '';
     $page.html(`
       <div class="stack">
         <div>

@@ -2,25 +2,25 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Обращения{% endblock %}
+{% block title %}Feedback{% endblock %}
 {% block page_class %}page-narrow{% endblock %}
 
 {% block content %}
     <div class="page-head">
         <div>
-            <h1>Обращения сотрудников</h1>
-            <p class="muted">Автор анонимного обращения неизвестен, ответить на него нельзя.</p>
+            <h1>Employee feedback</h1>
+            <p class="muted">Replies are available for signed feedback only.</p>
         </div>
     </div>
 
     <div class="stack">
         <div class="tabs" id="statusTabs">
-            <button class="tab active" type="button" data-status="">Все</button>
-            <button class="tab" type="button" data-status="new">Новые</button>
-            <button class="tab" type="button" data-status="in_progress">В работе</button>
-            <button class="tab" type="button" data-status="closed">Закрытые</button>
+            <button class="tab active" type="button" data-status="">All</button>
+            <button class="tab" type="button" data-status="new">New</button>
+            <button class="tab" type="button" data-status="in_progress">In progress</button>
+            <button class="tab" type="button" data-status="closed">Closed</button>
         </div>
-        <div id="feedbackList" class="stack"><div class="loading">Загрузка…</div></div>
+        <div id="feedbackList" class="stack"><div class="loading">Loading…</div></div>
     </div>
 {% endblock %}
 

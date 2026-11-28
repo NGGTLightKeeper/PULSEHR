@@ -3,7 +3,7 @@
 import { postJson } from '../api.js';
 import { clearErrors, escHtml, getNextUrl, setBusy, showErrors, startCountdown } from '../common.js';
 
-const RESEND_LABEL = 'Отправить код ещё раз';
+const RESEND_LABEL = 'Resend code';
 
 // Sign-in page.
 // Step 1 sends the code to every channel of the account, step 2 checks it and opens the site.

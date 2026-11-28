@@ -2,46 +2,46 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Вход{% endblock %}
+{% block title %}Sign in{% endblock %}
 
 {% block auth_content %}
     {# Step 1: the account. #}
     <form class="form" id="loginForm" novalidate>
-        <h1>Вход</h1>
+        <h1>Sign in</h1>
         <div class="field">
-            <label for="login">E-mail, имя пользователя или телефон</label>
+            <label for="login">Email, username, or phone number</label>
             <input class="input" id="login" name="login" autocomplete="username" required autofocus>
-            <span class="field-hint">Войти по телефону можно, только если номер подтверждён.</span>
+            <span class="field-hint">Phone sign-in requires a verified number.</span>
         </div>
         <div class="form-actions">
-            <button class="btn btn-primary btn-block" type="submit">Получить код</button>
+            <button class="btn btn-primary btn-block" type="submit">Get a code</button>
         </div>
     </form>
 
     {# Step 2: the code sent to every channel of the account. #}
     <form class="form hidden" id="codeForm" novalidate>
-        <h1>Введите код</h1>
+        <h1>Enter your code</h1>
         <div>
-            <div class="muted">Один и тот же код отправлен:</div>
+            <div class="muted">We sent the same code to:</div>
             <ul class="code-sent" id="codeChannels"></ul>
         </div>
         <div class="field">
-            <label for="code">Код из сообщения</label>
+            <label for="code">Verification code</label>
             <input class="input code-input" id="code" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
-            <span class="field-hint">Код действует 10 минут.</span>
+            <span class="field-hint">The code expires in 10 minutes.</span>
         </div>
         <div class="form-actions stack">
-            <button class="btn btn-primary btn-block" type="submit">Войти</button>
+            <button class="btn btn-primary btn-block" type="submit">Sign in</button>
             <div class="row-between">
-                <button class="btn btn-ghost btn-sm" type="button" id="backBtn">← Другой аккаунт</button>
-                <button class="btn btn-ghost btn-sm" type="button" id="resendBtn">Отправить код ещё раз</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="backBtn">← Use a different account</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="resendBtn">Resend code</button>
             </div>
         </div>
     </form>
 {% endblock %}
 
 {% block auth_footer %}
-    <p class="auth-footer">Нет аккаунта? <a href="/register/">Зарегистрироваться</a></p>
+    <p class="auth-footer">New to PULSEHR? <a href="/register/">Create an account</a></p>
 {% endblock %}
 
 {% block scripts %}

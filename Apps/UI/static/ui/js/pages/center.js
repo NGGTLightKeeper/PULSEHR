@@ -10,9 +10,9 @@ $(function initCenterPage() {
   const STATUS_BADGES = { new: 'badge-info', in_progress: 'badge-warning', closed: 'badge-success' };
 
   function surveyRow(item) {
-    const meta = [item.mode === 'anonymous' ? 'Анонимный' : 'С указанием имени'];
+    const meta = [item.mode === 'anonymous' ? 'Anonymous' : 'Identified'];
     if (item.ends_at) {
-      meta.push(`до ${formatDate(item.ends_at)}`);
+      meta.push(`due ${formatDate(item.ends_at)}`);
     }
     return `
       <li class="survey-row">
@@ -21,7 +21,7 @@ $(function initCenterPage() {
           ${item.description ? `<p>${escHtml(item.description)}</p>` : ''}
           <span class="muted small">${meta.join(' · ')}</span>
         </div>
-        <a class="btn btn-primary" href="/surveys/${item.id}/">${item.opened_at ? 'Продолжить' : 'Пройти'}</a>
+        <a class="btn btn-primary" href="/surveys/${item.id}/">${item.opened_at ? 'Resume' : 'Take survey'}</a>
       </li>`;
   }
 
@@ -30,13 +30,13 @@ $(function initCenterPage() {
       const data = await getJson('/api/v1/surveys/');
       $('#activeSurveys').removeClass('loading').html(data.active.length
         ? `<ul class="survey-list">${data.active.map(surveyRow).join('')}</ul>`
-        : '<div class="empty">Активных опросов нет.</div>');
+        : '<div class="empty">No active surveys.</div>');
 
       $('#completedSurveys').removeClass('loading').html(data.completed.length
         ? `<ul class="done-list">${data.completed.map(function completedItem(item) {
           return `<li><span>${escHtml(item.title)}</span><span class="muted small">${formatDate(item.completed_at)}</span></li>`;
         }).join('')}</ul>`
-        : '<div class="empty">Пройденных опросов нет.</div>');
+        : '<div class="empty">No completed surveys.</div>');
     } catch (error) {
       toastError(error);
     }
@@ -47,7 +47,7 @@ $(function initCenterPage() {
       const items = await getJson('/api/v1/feedback/');
       $('#myFeedback').removeClass('loading').html(items.length
         ? items.map(function feedbackItem(item) {
-          const reply = item.reply ? `<div class="feedback-reply"><strong>Ответ HR:</strong> ${escHtml(item.reply)}</div>` : '';
+          const reply = item.reply ? `<div class="feedback-reply"><strong>HR reply:</strong> ${escHtml(item.reply)}</div>` : '';
           return `
             <div class="feedback-item">
               <div class="row">
@@ -59,7 +59,7 @@ $(function initCenterPage() {
               ${reply}
             </div>`;
         }).join('')
-        : '<div class="empty">Обращений с подписью нет.</div>');
+        : '<div class="empty">No signed feedback yet.</div>');
     } catch (error) {
       toastError(error);
     }
@@ -73,8 +73,8 @@ $(function initCenterPage() {
     }
     $('#pushBanner').html(`
       <div class="alert">
-        <div>Уведомления в браузере выключены: о новых опросах вы узнаете позже.</div>
-        <button type="button" class="btn btn-sm" id="enablePushBtn">Включить</button>
+        <div>Turn on browser notifications to hear about new surveys.</div>
+        <button type="button" class="btn btn-sm" id="enablePushBtn">Enable</button>
       </div>`);
   }
 
@@ -82,7 +82,7 @@ $(function initCenterPage() {
     setBusy($(this), true);
     try {
       await enablePush();
-      toast('Уведомления включены.', 'success');
+      toast('Notifications enabled.', 'success');
       $('#pushBanner').empty();
     } catch (error) {
       setBusy($(this), false);
@@ -104,7 +104,7 @@ $(function initCenterPage() {
         is_anonymous: anonymous
       });
       $form[0].reset();
-      toast(anonymous ? 'Анонимное сообщение отправлено.' : 'Сообщение отправлено.', 'success');
+      toast(anonymous ? 'Anonymous feedback sent.' : 'Feedback sent.', 'success');
       loadFeedback();
     } catch (error) {
       showErrors($form, error);

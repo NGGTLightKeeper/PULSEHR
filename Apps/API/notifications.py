@@ -34,8 +34,8 @@ BATCH_SIZE = 100
 
 # Subject and first line of the code e-mail for every code purpose.
 CODE_EMAIL_TEXTS = {
-    "login": ("Код для входа в PULSEHR", "Ваш код для входа в PULSEHR."),
-    "register": ("Подтверждение регистрации в PULSEHR", "Ваш код для завершения регистрации в PULSEHR."),
+    "login": ("Your PULSEHR sign-in code", "Use this code to sign in to PULSEHR."),
+    "register": ("Confirm your PULSEHR registration", "Use this code to finish signing up for PULSEHR."),
 }
 
 
@@ -75,20 +75,20 @@ def send_code_email(email: str, code: str, purpose: str, ttl_minutes: int) -> bo
     subject, intro = CODE_EMAIL_TEXTS.get(purpose, CODE_EMAIL_TEXTS["login"])
     body = (
         f"{intro}\n\n"
-        f"Код: {code}\n\n"
-        f"Код действует {ttl_minutes} минут. Если вы его не запрашивали, просто проигнорируйте это письмо."
+        f"Code: {code}\n\n"
+        f"This code expires in {ttl_minutes} minutes. If you did not request it, you can ignore this email."
     )
     return _send_email(email, subject, body)
 
 
 def send_survey_email(email: str, survey_title: str, link: str) -> bool:
     body = (
-        "Здравствуйте!\n\n"
-        f"Вас приглашают пройти опрос «{survey_title}». Это займёт несколько минут.\n\n"
-        f"Пройти опрос: {link}\n\n"
-        "Спасибо, что помогаете нам становиться лучше."
+        "Hello,\n\n"
+        f"You are invited to take the survey: {survey_title}. It takes just a few minutes.\n\n"
+        f"Take the survey: {link}\n\n"
+        "Thank you for sharing your feedback."
     )
-    return _send_email(email, f"Опрос: {survey_title}", body)
+    return _send_email(email, f"Survey: {survey_title}", body)
 
 
 # Cascades
@@ -211,7 +211,7 @@ def _advance(dispatch: NotificationDispatch, senders: dict[str, Sender], now: da
             logger.warning("Notification of @%s through %s failed: %s", user.username, channel, result.detail or "no details")
             continue
 
-        logger.info("Survey «%s»: @%s notified through %s.", survey.title, user.username, channel)
+        logger.info("Survey %r: @%s notified through %s.", survey.title, user.username, channel)
         if dispatch.step_index < len(channels):
             dispatch.next_run_at = now + timedelta(minutes=survey.cascade_delay_minutes)
             dispatch.save(update_fields=["step_index", "next_run_at", "updated_at"])

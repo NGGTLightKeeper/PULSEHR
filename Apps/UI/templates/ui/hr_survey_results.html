@@ -2,26 +2,26 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Результаты опроса{% endblock %}
+{% block title %}Survey results{% endblock %}
 
 {% block content %}
     <div id="resultsPage" data-survey-id="{{ survey_id }}">
         <div class="page-head">
             <div>
-                <a class="muted small" href="/hr/surveys/">← Все опросы</a>
-                <h1 id="surveyTitle">Результаты</h1>
+                <a class="muted small" href="/hr/surveys/">← All surveys</a>
+                <h1 id="surveyTitle">Results</h1>
                 <div class="row" id="surveyMeta"></div>
             </div>
             <div class="page-actions">
-                <button class="btn" type="button" id="refreshBtn">Обновить</button>
+                <button class="btn" type="button" id="refreshBtn">Refresh</button>
                 <a class="btn" id="csvLink">CSV</a>
                 <a class="btn" id="xlsxLink">Excel</a>
-                <a class="btn" id="settingsLink">Настройки</a>
-                <button class="btn btn-danger hidden" type="button" id="closeBtn">Завершить</button>
+                <a class="btn" id="settingsLink">Settings</a>
+                <button class="btn btn-danger hidden" type="button" id="closeBtn">Close</button>
             </div>
         </div>
 
-        <div class="stack" id="results"><div class="loading">Загрузка…</div></div>
+        <div class="stack" id="results"><div class="loading">Loading…</div></div>
     </div>
 {% endblock %}
 

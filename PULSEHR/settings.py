@@ -122,7 +122,7 @@ if DEBUG:
 
 
 # Localization
-LANGUAGE_CODE = "ru-ru"
+LANGUAGE_CODE = "en-us"
 TIME_ZONE = str(_cfg.get("time_zone") or "UTC")
 USE_I18N = True
 USE_TZ = True

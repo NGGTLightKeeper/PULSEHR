@@ -29,7 +29,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "port": 8000,
     # Public site address used in notification links; empty means http://host:port.
     "site_url": "",
-    "time_zone": "Asia/Yekaterinburg",
+    "time_zone": "UTC",
     # Registration is limited to these e-mail domains; an empty list allows any domain.
     "allowed_email_domains": [],
     # SMTP server; without a host e-mails are printed to the console.

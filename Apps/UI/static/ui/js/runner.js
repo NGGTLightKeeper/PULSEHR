@@ -59,7 +59,7 @@ export function createSurveyRunner($container, questions, options) {
   function textHtml(answer) {
     return `
       <div class="field">
-        <textarea class="textarea" name="answer" maxlength="${MAX_TEXT_LENGTH}" rows="5" placeholder="Ваш ответ">${escHtml(answer.text)}</textarea>
+        <textarea class="textarea" name="answer" maxlength="${MAX_TEXT_LENGTH}" rows="5" placeholder="Your answer">${escHtml(answer.text)}</textarea>
         <span class="text-counter">${answer.text.length} / ${MAX_TEXT_LENGTH}</span>
       </div>`;
   }
@@ -76,7 +76,7 @@ export function createSurveyRunner($container, questions, options) {
     const isLast = nextKey(questions, index, answerOf(question)) === null;
     $container.find('[data-next]')
       .prop('disabled', !canContinue(question))
-      .text(isLast ? (settings.submitText || 'Отправить') : 'Далее');
+      .text(isLast ? (settings.submitText || 'Submit') : 'Next');
   }
 
   function render() {
@@ -95,23 +95,23 @@ export function createSurveyRunner($container, questions, options) {
       input = textHtml(answer);
     }
 
-    const hint = question.kind === 'multiple' ? 'Можно выбрать несколько вариантов.' : '';
+    const hint = question.kind === 'multiple' ? 'Select as many options as apply.' : '';
     const help = [question.help_text, hint].filter(Boolean).map(escHtml).join(' ');
     $container.html(`
       <div class="runner">
         <div class="runner-progress">
-          <span>Вопрос ${position} из ${Math.max(pathLength, position)}</span>
+          <span>Question ${position} of ${Math.max(pathLength, position)}</span>
           <div class="progress"><div class="progress-bar" style="width:${progress}%"></div></div>
         </div>
         <div>
-          <div class="question-title">${escHtml(question.text)}${question.is_required ? '' : ' <span class="badge">необязательный</span>'}</div>
+          <div class="question-title">${escHtml(question.text)}${question.is_required ? '' : ' <span class="badge">optional</span>'}</div>
           ${help ? `<div class="question-help">${help}</div>` : ''}
           ${input}
           ${questionError ? `<div class="form-error" role="alert">${escHtml(questionError)}</div>` : ''}
         </div>
         <div class="runner-nav">
-          <button type="button" class="btn" data-back ${history.length ? '' : 'disabled'}>Назад</button>
-          <button type="button" class="btn btn-primary" data-next>Далее</button>
+          <button type="button" class="btn" data-back ${history.length ? '' : 'disabled'}>Back</button>
+          <button type="button" class="btn btn-primary" data-next>Next</button>
         </div>
       </div>`);
     updateNav();
@@ -154,7 +154,7 @@ export function createSurveyRunner($container, questions, options) {
         goToKey(failedKey);
         questionError = String(fieldErrors[failedKey]);
       } else {
-        questionError = error.message || 'Не удалось отправить ответы.';
+        questionError = error.message || 'Could not submit your answers.';
       }
       render();
     }
@@ -216,6 +216,6 @@ export function createSurveyRunner($container, questions, options) {
   if (questions.length) {
     render();
   } else {
-    $container.html('<div class="empty">В опросе пока нет вопросов.</div>');
+    $container.html('<div class="empty">This survey has no questions yet.</div>');
   }
 }

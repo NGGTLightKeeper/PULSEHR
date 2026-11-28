@@ -2,33 +2,33 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Уведомления{% endblock %}
+{% block title %}Notifications{% endblock %}
 {% block page_class %}page-narrow{% endblock %}
 
 {% block content %}
     <div class="page-head">
         <div>
-            <h1>Уведомления об опросах</h1>
-            <p class="muted">Подключите каналы сейчас или позже в профиле.</p>
+            <h1>Survey notifications</h1>
+            <p class="muted">Set up notifications now or later from your profile.</p>
         </div>
     </div>
 
     <div class="stack">
         {# Web Push of this browser. #}
         <section class="card">
-            <div class="card-head"><h2>1. Уведомления в браузере</h2></div>
-            <div id="pushBlock" class="loading">Загрузка…</div>
+            <div class="card-head"><h2>Browser notifications</h2></div>
+            <div id="pushBlock" class="loading">Loading…</div>
         </section>
 
         {# Telegram confirmation through the bot. #}
         <section class="card">
             <div class="card-head"><h2>2. Telegram</h2></div>
-            <div id="telegramBlock" class="loading">Загрузка…</div>
+            <div id="telegramBlock" class="loading">Loading…</div>
         </section>
 
         <div class="row-between">
-            <span class="muted small">Если ничего не подключить, приглашения будут приходить на почту.</span>
-            <a class="btn btn-primary" href="/">Перейти к опросам</a>
+            <span class="muted small">You can always receive survey invitations by email.</span>
+            <a class="btn btn-primary" href="/">Go to surveys</a>
         </div>
     </div>
 {% endblock %}

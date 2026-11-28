@@ -7,21 +7,21 @@ import { createSurveyRunner } from '../runner.js';
 
 // Labels of question kinds, rule conditions, channels and statuses.
 const KIND_LABELS = {
-  single: 'Один вариант',
-  multiple: 'Несколько вариантов',
-  scale: 'Шкала',
+  single: 'Single choice',
+  multiple: 'Multiple choice',
+  scale: 'Rating scale',
   enps: 'eNPS (0–10)',
-  text: 'Свободный ответ'
+  text: 'Free text'
 };
 const OPERATOR_LABELS = {
-  chosen: 'выбран вариант',
-  not_chosen: 'не выбран вариант',
-  range: 'оценка от … до …',
-  answered: 'есть ответ',
-  skipped: 'нет ответа',
-  always: 'всегда'
+  chosen: 'option selected',
+  not_chosen: 'option not selected',
+  range: 'rating in range',
+  answered: 'answered',
+  skipped: 'skipped',
+  always: 'always'
 };
-const CHANNEL_LABELS = { push: 'Web Push', telegram: 'Telegram', email: 'E-mail' };
+const CHANNEL_LABELS = { push: 'Web Push', telegram: 'Telegram', email: 'Email' };
 const ALL_CHANNELS = ['push', 'telegram', 'email'];
 const STATUS_BADGES = { draft: '', scheduled: 'badge-info', active: 'badge-accent', closed: 'badge-success' };
 
@@ -47,7 +47,7 @@ $(function initBuilderPage() {
 
   function markDirty() {
     dirty = true;
-    $('#saveState').text('Есть несохранённые изменения');
+    $('#saveState').text('Unsaved changes');
   }
 
   // Return the operators that make sense for the question kind.
@@ -79,9 +79,9 @@ $(function initBuilderPage() {
       question.options = [{ key: newKey('o'), text: '' }, { key: newKey('o'), text: '' }];
     }
     if (kind === 'enps') {
-      question.text = 'Насколько вероятно, что вы порекомендуете нашу компанию как место работы друзьям или знакомым?';
-      question.min_label = 'Точно нет';
-      question.max_label = 'Точно да';
+      question.text = 'How likely are you to recommend our company as a place to work?';
+      question.min_label = 'Not at all likely';
+      question.max_label = 'Extremely likely';
     }
     if (kind === 'text') {
       question.is_required = false;
@@ -105,7 +105,7 @@ $(function initBuilderPage() {
   function shortText(text, index) {
     const value = String(text || '').trim();
     const short = value.length > 50 ? `${value.slice(0, 50)}…` : value;
-    return `${index + 1}. ${short || 'без текста'}`;
+    return `${index + 1}. ${short || 'untitled'}`;
   }
 
 
@@ -117,12 +117,12 @@ $(function initBuilderPage() {
     const rows = question.options.map(function optionRow(option, oIndex) {
       return `
         <div class="option-row">
-          <input class="input input-sm" data-q="${qIndex}" data-o="${oIndex}" data-field="option-text" value="${escHtml(option.text)}" placeholder="Вариант ${oIndex + 1}" maxlength="300">
-          ${editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-o="${oIndex}" data-action="remove-option" title="Удалить вариант">✕</button>` : ''}
+          <input class="input input-sm" data-q="${qIndex}" data-o="${oIndex}" data-field="option-text" value="${escHtml(option.text)}" placeholder="Option ${oIndex + 1}" maxlength="300">
+          ${editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-o="${oIndex}" data-action="remove-option" title="Delete option">✕</button>` : ''}
         </div>`;
     });
-    const add = editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-action="add-option">+ Вариант</button>` : '';
-    return `<div class="q-section"><div class="q-section-title">Варианты ответа</div>${rows.join('')}${add}</div>`;
+    const add = editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-action="add-option">+ Option</button>` : '';
+    return `<div class="q-section"><div class="q-section-title">Answer options</div>${rows.join('')}${add}</div>`;
   }
 
   function scaleHtml(question, qIndex) {
@@ -131,17 +131,17 @@ $(function initBuilderPage() {
     }
     const range = question.kind === 'scale'
       ? `<div class="row">
-           <label class="small">От <input class="input input-sm rule-number" type="number" data-q="${qIndex}" data-field="scale_min" value="${question.scale_min}" min="-10" max="10"></label>
-           <label class="small">до <input class="input input-sm rule-number" type="number" data-q="${qIndex}" data-field="scale_max" value="${question.scale_max}" min="-10" max="10"></label>
+           <label class="small">From <input class="input input-sm rule-number" type="number" data-q="${qIndex}" data-field="scale_min" value="${question.scale_min}" min="-10" max="10"></label>
+           <label class="small">to <input class="input input-sm rule-number" type="number" data-q="${qIndex}" data-field="scale_max" value="${question.scale_max}" min="-10" max="10"></label>
          </div>`
-      : '<div class="muted small">Шкала 0–10: 0–6 — критики, 7–8 — нейтралы, 9–10 — промоутеры.</div>';
+      : '<div class="muted small">0–10 scale: 0–6 detractors, 7–8 passives, 9–10 promoters.</div>';
     return `
       <div class="q-section">
-        <div class="q-section-title">Шкала</div>
+        <div class="q-section-title">Rating scale</div>
         ${range}
         <div class="grid grid-2" style="margin-top:8px">
-          <input class="input input-sm" data-q="${qIndex}" data-field="min_label" value="${escHtml(question.min_label)}" placeholder="Подпись минимума" maxlength="100">
-          <input class="input input-sm" data-q="${qIndex}" data-field="max_label" value="${escHtml(question.max_label)}" placeholder="Подпись максимума" maxlength="100">
+          <input class="input input-sm" data-q="${qIndex}" data-field="min_label" value="${escHtml(question.min_label)}" placeholder="Low-end label" maxlength="100">
+          <input class="input input-sm" data-q="${qIndex}" data-field="max_label" value="${escHtml(question.max_label)}" placeholder="High-end label" maxlength="100">
         </div>
       </div>`;
   }
@@ -157,7 +157,7 @@ $(function initBuilderPage() {
       if (rule.operator === 'chosen' || rule.operator === 'not_chosen') {
         condition = `<select class="select input-sm" data-q="${qIndex}" data-r="${rIndex}" data-field="rule-option">
           ${question.options.map(function optionChoice(option, oIndex) {
-            const label = option.text || `Вариант ${oIndex + 1}`;
+            const label = option.text || `Option ${oIndex + 1}`;
             return `<option value="${escHtml(option.key)}" ${String(rule.option) === String(option.key) ? 'selected' : ''}>${escHtml(label)}</option>`;
           }).join('')}
         </select>`;
@@ -172,32 +172,32 @@ $(function initBuilderPage() {
       const targetIsValid = rule.target === null || questions.findIndex((item) => String(item.key) === String(rule.target)) > qIndex;
       const targets = questions.slice(qIndex + 1).map(function targetOption(target, offset) {
         const selected = String(rule.target) === String(target.key) ? 'selected' : '';
-        return `<option value="${escHtml(target.key)}" ${selected}>к вопросу ${escHtml(shortText(target.text, qIndex + 1 + offset))}</option>`;
+        return `<option value="${escHtml(target.key)}" ${selected}>Go to question ${escHtml(shortText(target.text, qIndex + 1 + offset))}</option>`;
       }).join('');
 
       return `
         <div class="rule-row">
-          <span class="small muted">Если</span>
+          <span class="small muted">If</span>
           <select class="select input-sm" data-q="${qIndex}" data-r="${rIndex}" data-field="rule-operator">${operators}</select>
           ${condition}
           <span class="rule-arrow">→</span>
           <select class="select input-sm" data-q="${qIndex}" data-r="${rIndex}" data-field="rule-target" data-rule-target>
             ${targets}
-            <option value="" ${rule.target === null ? 'selected' : ''}>завершить опрос</option>
+            <option value="" ${rule.target === null ? 'selected' : ''}>End survey</option>
           </select>
-          ${targetIsValid ? '' : '<span class="badge badge-danger">выберите переход заново</span>'}
-          ${editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-r="${rIndex}" data-action="remove-rule" title="Удалить условие">✕</button>` : ''}
+          ${targetIsValid ? '' : '<span class="badge badge-danger">Select a new destination</span>'}
+          ${editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-r="${rIndex}" data-action="remove-rule" title="Delete rule">✕</button>` : ''}
         </div>`;
     });
 
-    const add = editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-action="add-rule">+ Условие перехода</button>` : '';
+    const add = editable ? `<button type="button" class="btn btn-ghost btn-sm" data-q="${qIndex}" data-action="add-rule">+ Add rule</button>` : '';
     return `
       <div class="q-section">
-        <div class="q-section-title">Ветвление</div>
+        <div class="q-section-title">Branching</div>
         ${rows.join('')}
         <div class="row-between">
           ${add}
-          <span class="muted small">Если ни одно условие не подошло — следующий вопрос.</span>
+          <span class="muted small">If no condition matches, continue to the next question.</span>
         </div>
       </div>`;
   }
@@ -208,9 +208,9 @@ $(function initBuilderPage() {
     }).join('');
     const tools = editable
       ? `<div class="q-tools">
-           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="up" title="Выше" ${qIndex === 0 ? 'disabled' : ''}>↑</button>
-           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="down" title="Ниже" ${qIndex === questions.length - 1 ? 'disabled' : ''}>↓</button>
-           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="remove" title="Удалить вопрос">✕</button>
+           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="up" title="Move up" ${qIndex === 0 ? 'disabled' : ''}>↑</button>
+           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="down" title="Move down" ${qIndex === questions.length - 1 ? 'disabled' : ''}>↓</button>
+           <button type="button" class="btn btn-ghost btn-icon" data-q="${qIndex}" data-action="remove" title="Delete question">✕</button>
          </div>`
       : '';
 
@@ -222,11 +222,11 @@ $(function initBuilderPage() {
           ${tools}
         </div>
         <div class="q-body">
-          <textarea class="textarea" rows="2" data-q="${qIndex}" data-field="text" placeholder="Текст вопроса" maxlength="500">${escHtml(question.text)}</textarea>
-          <input class="input input-sm" data-q="${qIndex}" data-field="help_text" value="${escHtml(question.help_text)}" placeholder="Пояснение (необязательно)" maxlength="500">
+          <textarea class="textarea" rows="2" data-q="${qIndex}" data-field="text" placeholder="Question text" maxlength="500">${escHtml(question.text)}</textarea>
+          <input class="input input-sm" data-q="${qIndex}" data-field="help_text" value="${escHtml(question.help_text)}" placeholder="Help text (optional)" maxlength="500">
           <label class="check small">
             <input type="checkbox" data-q="${qIndex}" data-field="is_required" ${question.is_required ? 'checked' : ''}>
-            <span>Обязательный вопрос</span>
+            <span>Required question</span>
           </label>
           ${optionsHtml(question, qIndex)}
           ${scaleHtml(question, qIndex)}
@@ -238,7 +238,7 @@ $(function initBuilderPage() {
   function renderQuestions() {
     $questions.html(questions.length
       ? questions.map(questionHtml).join('')
-      : '<div class="card empty">Вопросов пока нет. Добавьте первый вопрос ниже.</div>');
+      : '<div class="card empty">No questions yet. Add your first question below.</div>');
     $('#addQuestion').toggleClass('hidden', !editable);
     if (!editable) {
       $questions.find('input, select, textarea').prop('disabled', true);
@@ -250,7 +250,7 @@ $(function initBuilderPage() {
     $questions.find('[data-rule-target] option[value!=""]').each(function updateLabel() {
       const index = questions.findIndex((item) => String(item.key) === String(this.value));
       if (index >= 0) {
-        this.textContent = `к вопросу ${shortText(questions[index].text, index)}`;
+        this.textContent = `Go to question ${shortText(questions[index].text, index)}`;
       }
     });
   }
@@ -290,58 +290,58 @@ $(function initBuilderPage() {
       const checked = survey.audience_departments.includes(department.id) ? 'checked' : '';
       return `<label class="check small" style="padding-left:${department.depth * 16}px">
         <input type="checkbox" data-department="${department.id}" ${checked}><span>${escHtml(department.name)}</span></label>`;
-    }).join('') || '<span class="muted small">Подразделений пока нет.</span>';
+    }).join('') || '<span class="muted small">No departments yet.</span>';
 
     $settings.html(`
       <div class="field">
-        <label for="sTitle">Название</label>
+        <label for="sTitle">Title</label>
         <input class="input" id="sTitle" name="title" value="${escHtml(survey.title)}" maxlength="200" ${closed ? 'disabled' : ''}>
       </div>
       <div class="field">
-        <label for="sDescription">Описание для сотрудников</label>
+        <label for="sDescription">Description for employees</label>
         <textarea class="textarea" id="sDescription" name="description" rows="3" ${closed ? 'disabled' : ''}>${escHtml(survey.description)}</textarea>
       </div>
       <div class="field">
-        <span class="field-label">Режим</span>
+        <span class="field-label">Survey mode</span>
         <label class="mode-option ${survey.mode === 'anonymous' ? 'selected' : ''}">
           <input type="radio" name="mode" value="anonymous" ${survey.mode === 'anonymous' ? 'checked' : ''} ${draft ? '' : 'disabled'}>
-          <span><strong>Анонимный</strong><br><span class="muted small">Ответы не связаны с сотрудником, итоги видны от порога ответов.</span></span>
+          <span><strong>Anonymous</strong><br><span class="muted small">Answers are stored separately from employee profiles. Results appear after enough responses.</span></span>
         </label>
         <label class="mode-option ${survey.mode === 'identified' ? 'selected' : ''}">
           <input type="radio" name="mode" value="identified" ${survey.mode === 'identified' ? 'checked' : ''} ${draft ? '' : 'disabled'}>
-          <span><strong>Идентифицированный</strong><br><span class="muted small">HR видит ответы вместе с именем пользователя.</span></span>
+          <span><strong>Identified</strong><br><span class="muted small">HR can see respondents' usernames alongside their answers.</span></span>
         </label>
-        <span class="field-hint">После публикации режим не меняется.</span>
+        <span class="field-hint">The mode is locked once the survey is published.</span>
       </div>
       <div class="field ${survey.mode === 'anonymous' ? '' : 'hidden'}" id="thresholdField">
-        <label for="sThreshold">Порог анонимности</label>
+        <label for="sThreshold">Anonymity threshold</label>
         <input class="input" id="sThreshold" name="min_group_size" type="number" min="1" max="50" value="${survey.min_group_size}" ${draft ? '' : 'disabled'}>
-        <span class="field-hint">Итоги опроса и подразделения показываются, только когда ответов не меньше этого числа.</span>
+        <span class="field-hint">This minimum applies to the survey overall and to each department.</span>
       </div>
       <div class="field">
-        <span class="field-label">Кому</span>
-        <label class="check"><input type="radio" name="audience" value="all" ${survey.audience_all ? 'checked' : ''} ${draft ? '' : 'disabled'}><span>Всем сотрудникам</span></label>
-        <label class="check"><input type="radio" name="audience" value="departments" ${survey.audience_all ? '' : 'checked'} ${draft ? '' : 'disabled'}><span>Выбранным подразделениям</span></label>
+        <span class="field-label">Audience</span>
+        <label class="check"><input type="radio" name="audience" value="all" ${survey.audience_all ? 'checked' : ''} ${draft ? '' : 'disabled'}><span>All employees</span></label>
+        <label class="check"><input type="radio" name="audience" value="departments" ${survey.audience_all ? '' : 'checked'} ${draft ? '' : 'disabled'}><span>Selected departments</span></label>
         <div class="department-checks ${survey.audience_all ? 'hidden' : ''}" id="departmentChecks">${departmentChecks}</div>
-        <span class="field-hint">Вложенные подразделения входят в выбранные.</span>
+        <span class="field-hint">Selecting a department also includes its subdepartments.</span>
       </div>
       <div class="grid grid-2">
         <div class="field">
-          <label for="sStarts">Начало</label>
+          <label for="sStarts">Starts</label>
           <input class="input input-sm" id="sStarts" name="starts_at" type="datetime-local" value="${toLocalInput(survey.starts_at)}" ${draft ? '' : 'disabled'}>
         </div>
         <div class="field">
-          <label for="sEnds">Окончание</label>
+          <label for="sEnds">Ends</label>
           <input class="input input-sm" id="sEnds" name="ends_at" type="datetime-local" value="${toLocalInput(survey.ends_at)}" ${closed ? 'disabled' : ''}>
         </div>
       </div>
-      <span class="field-hint" style="margin-top:-8px">Без даты начала опрос стартует при публикации.</span>
+      <span class="field-hint" style="margin-top:-8px">Without a start date, the survey starts when you publish it.</span>
       <div class="field">
-        <span class="field-label">Каскад уведомлений</span>
+        <span class="field-label">Notification cascade</span>
         <div id="channelRows">${channelRowsHtml()}</div>
-        <label class="small" for="sDelay">Пауза перед следующим каналом, минут</label>
+        <label class="small" for="sDelay">Delay before the next channel (minutes)</label>
         <input class="input input-sm" id="sDelay" name="cascade_delay_minutes" type="number" min="1" max="10080" value="${survey.cascade_delay_minutes}" ${draft ? '' : 'disabled'}>
-        <span class="field-hint">Если сотрудник не открыл опрос, через паузу приходит следующий канал. Недоступные каналы пропускаются.</span>
+        <span class="field-hint">The next available channel sends a reminder after this delay if the employee has yet to open the survey.</span>
       </div>`);
 
     if (!draft) {
@@ -361,7 +361,7 @@ $(function initBuilderPage() {
   // Return the settings to save; a published survey sends only what can still change.
   function collectSettings() {
     const data = {
-      title: String($('#sTitle').val() || '').trim() || 'Без названия',
+      title: String($('#sTitle').val() || '').trim() || 'Untitled survey',
       description: String($('#sDescription').val() || ''),
       ends_at: fromLocalInput($('#sEnds').val())
     };
@@ -392,15 +392,15 @@ $(function initBuilderPage() {
     $('#resultsLink').toggleClass('hidden', draft).attr('href', `/hr/surveys/${surveyId}/`);
     $('#closeBtn').toggleClass('hidden', !['active', 'scheduled'].includes(survey.status));
     $('#builderNotes').html(draft ? '' : `
-      <div class="alert"><div>Опрос опубликован: вопросы, режим и аудитория больше не меняются.
-      Можно изменить название, описание и дату окончания или сделать копию.</div></div>`);
+      <div class="alert"><div>This survey is published. The questions, mode, and audience are locked.
+      You can update the title, description, and end date or duplicate the survey.</div></div>`);
   }
 
   function showStructureErrors(error) {
     const errors = (error.data && error.data.errors) || {};
     const list = Array.isArray(errors.questions) ? errors.questions : [];
     $('#builderNotes').html(list.length
-      ? `<div class="form-error" role="alert"><strong>Исправьте вопросы:</strong><ul>${list.map((item) => `<li>${escHtml(item)}</li>`).join('')}</ul></div>`
+      ? `<div class="form-error" role="alert"><strong>Review these questions:</strong><ul>${list.map((item) => `<li>${escHtml(item)}</li>`).join('')}</ul></div>`
       : '');
     if (!list.length) {
       toastError(error);
@@ -447,7 +447,7 @@ $(function initBuilderPage() {
         questions = structure.questions;
       }
       dirty = false;
-      $('#saveState').text('Сохранено');
+      $('#saveState').text('Saved');
       renderHeader();
       renderQuestions();
       renderSettings();
@@ -638,18 +638,18 @@ $(function initBuilderPage() {
   // Page actions.
   $('#saveBtn').on('click', async function onSave() {
     if (await save()) {
-      toast('Сохранено.', 'success');
+      toast('Saved.', 'success');
     }
   });
 
   $('#previewBtn').on('click', function onPreview() {
-    const $body = $('<div><div class="alert" style="margin-bottom:16px">Предпросмотр: ответы не сохраняются.</div><div id="previewRunner"></div></div>');
+    const $body = $('<div><div class="alert" style="margin-bottom:16px">Preview mode. Your answers will be discarded.</div><div id="previewRunner"></div></div>');
     const dialog = openDialog({ title: survey.title, $body, wide: true });
     createSurveyRunner($body.find('#previewRunner'), JSON.parse(JSON.stringify(structurePayload())), {
-      submitText: 'Завершить предпросмотр',
+      submitText: 'Finish preview',
       onSubmit: async function finishPreview() {
         dialog.close();
-        toast('Предпросмотр завершён. Ответы не сохранены.');
+        toast('Preview finished.');
       }
     });
   });
@@ -658,12 +658,12 @@ $(function initBuilderPage() {
     if (!(await save())) {
       return;
     }
-    const channels = survey.cascade_channels.map((channel) => CHANNEL_LABELS[channel]).join(' → ') || 'без уведомлений';
-    const mode = survey.mode === 'anonymous' ? 'анонимный' : 'идентифицированный';
+    const channels = survey.cascade_channels.map((channel) => CHANNEL_LABELS[channel]).join(' → ') || 'no notifications';
+    const mode = survey.mode === 'anonymous' ? 'anonymous' : 'identified';
     const confirmed = await confirmDialog({
-      title: 'Опубликовать опрос?',
-      message: `Режим: ${mode}. После публикации вопросы, режим и аудиторию изменить нельзя.\nУведомления: ${channels}.`,
-      confirmText: 'Опубликовать'
+      title: 'Publish this survey?',
+      message: `Mode: ${mode}. Publishing locks the questions, mode, and audience.\nNotifications: ${channels}.`,
+      confirmText: 'Publish'
     });
     if (!confirmed) {
       return;
@@ -682,9 +682,9 @@ $(function initBuilderPage() {
 
   $('#closeBtn').on('click', async function onClose() {
     const confirmed = await confirmDialog({
-      title: 'Завершить опрос?',
-      message: 'Сотрудники больше не смогут отвечать, неотправленные напоминания будут отменены.',
-      confirmText: 'Завершить',
+      title: 'Close this survey?',
+      message: 'Employees will no longer be able to answer. Pending reminders will be canceled.',
+      confirmText: 'Close survey',
       danger: true
     });
     if (!confirmed) {

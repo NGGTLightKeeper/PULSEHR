@@ -15,7 +15,7 @@ from django.utils import timezone
 # Allowed display names: letters, digits, dot, dash and underscore.
 username_validator = RegexValidator(
     r"^[\w.-]{3,32}$",
-    "Имя пользователя: 3–32 символа — буквы, цифры, точка, дефис или подчёркивание.",
+    "Use 3–32 characters: letters, digits, periods, hyphens, or underscores.",
 )
 
 
@@ -23,9 +23,9 @@ username_validator = RegexValidator(
 
 # Roles of the service: employees take surveys, HR builds them and sees the analytics.
 class UserRole(models.TextChoices):
-    EMPLOYEE = "employee", "Сотрудник"
+    EMPLOYEE = "employee", "Employee"
     HR = "hr", "HR"
-    ADMIN = "admin", "Администратор"
+    ADMIN = "admin", "Administrator"
 
 
 # Company department; departments form a tree through the parent link.
@@ -126,9 +126,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class CodePurpose(models.TextChoices):
-    LOGIN = "login", "Вход"
-    REGISTER = "register", "Регистрация"
-    TELEGRAM = "telegram", "Подтверждение Telegram"
+    LOGIN = "login", "Sign-in"
+    REGISTER = "register", "Registration"
+    TELEGRAM = "telegram", "Telegram verification"
 
 
 # One-time code. Only its keyed hash is stored. A registration code keeps the form data in the
@@ -156,22 +156,22 @@ class VerificationCode(models.Model):
 
 # Anonymous answers are never linked to an account; identified answers keep the author.
 class SurveyMode(models.TextChoices):
-    ANONYMOUS = "anonymous", "Анонимный"
-    IDENTIFIED = "identified", "Идентифицированный"
+    ANONYMOUS = "anonymous", "Anonymous"
+    IDENTIFIED = "identified", "Identified"
 
 
 class SurveyStatus(models.TextChoices):
-    DRAFT = "draft", "Черновик"
-    SCHEDULED = "scheduled", "Запланирован"
-    ACTIVE = "active", "Идёт"
-    CLOSED = "closed", "Завершён"
+    DRAFT = "draft", "Draft"
+    SCHEDULED = "scheduled", "Scheduled"
+    ACTIVE = "active", "Active"
+    CLOSED = "closed", "Closed"
 
 
 # Notification channels, in the default order of the cascade.
 class Channel(models.TextChoices):
     PUSH = "push", "Web Push"
     TELEGRAM = "telegram", "Telegram"
-    EMAIL = "email", "E-mail"
+    EMAIL = "email", "Email"
 
 
 def default_cascade_channels() -> list[str]:
@@ -218,11 +218,11 @@ class Survey(models.Model):
 
 
 class QuestionKind(models.TextChoices):
-    SINGLE = "single", "Один вариант"
-    MULTIPLE = "multiple", "Несколько вариантов"
-    SCALE = "scale", "Шкала"
+    SINGLE = "single", "Single choice"
+    MULTIPLE = "multiple", "Multiple choice"
+    SCALE = "scale", "Rating scale"
     ENPS = "enps", "eNPS (0–10)"
-    TEXT = "text", "Свободный ответ"
+    TEXT = "text", "Free text"
 
 
 # Survey question; the scale settings are used by the scale type only, eNPS is always 0–10.
@@ -269,12 +269,12 @@ class QuestionOption(models.Model):
 
 
 class BranchOperator(models.TextChoices):
-    CHOSEN = "chosen", "Выбран вариант"
-    NOT_CHOSEN = "not_chosen", "Не выбран вариант"
-    RANGE = "range", "Значение в диапазоне"
-    ANSWERED = "answered", "Есть ответ"
-    SKIPPED = "skipped", "Нет ответа"
-    ALWAYS = "always", "Всегда"
+    CHOSEN = "chosen", "Option selected"
+    NOT_CHOSEN = "not_chosen", "Option not selected"
+    RANGE = "range", "Value in range"
+    ANSWERED = "answered", "Answered"
+    SKIPPED = "skipped", "Skipped"
+    ALWAYS = "always", "Always"
 
 
 # Branch rule: when the answer to the question matches, go to the target question, or finish the
@@ -383,10 +383,10 @@ class PushSubscription(models.Model):
 
 
 class DispatchStatus(models.TextChoices):
-    ACTIVE = "active", "Идёт"
-    DONE = "done", "Остановлен: опрос открыт"
-    EXHAUSTED = "exhausted", "Все каналы использованы"
-    CANCELLED = "cancelled", "Отменён"
+    ACTIVE = "active", "Active"
+    DONE = "done", "Stopped: survey opened"
+    EXHAUSTED = "exhausted", "All channels exhausted"
+    CANCELLED = "cancelled", "Canceled"
 
 
 # Notification cascade of one participant: the next channel step and the time it is due.
@@ -407,8 +407,8 @@ class NotificationDispatch(models.Model):
 
 
 class AttemptStatus(models.TextChoices):
-    SENT = "sent", "Отправлено"
-    FAILED = "failed", "Ошибка"
+    SENT = "sent", "Sent"
+    FAILED = "failed", "Failed"
 
 
 # One notification sent through one channel. The token makes the tracked link /n/<token>/.
@@ -431,16 +431,16 @@ class NotificationAttempt(models.Model):
 # Feedback
 
 class FeedbackCategory(models.TextChoices):
-    IDEA = "idea", "Идея"
-    PROBLEM = "problem", "Проблема"
-    GRATITUDE = "gratitude", "Благодарность"
-    OTHER = "other", "Другое"
+    IDEA = "idea", "Idea"
+    PROBLEM = "problem", "Problem"
+    GRATITUDE = "gratitude", "Thanks"
+    OTHER = "other", "Other"
 
 
 class FeedbackStatus(models.TextChoices):
-    NEW = "new", "Новое"
-    IN_PROGRESS = "in_progress", "В работе"
-    CLOSED = "closed", "Закрыто"
+    NEW = "new", "New"
+    IN_PROGRESS = "in_progress", "In progress"
+    CLOSED = "closed", "Closed"
 
 
 # Free-form message from an employee to HR. Anonymous feedback keeps neither the author nor the

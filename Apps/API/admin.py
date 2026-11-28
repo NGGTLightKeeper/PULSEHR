@@ -26,10 +26,10 @@ class UserAdmin(BaseUserAdmin):
     readonly_fields = ["date_joined", "last_login", "telegram_chat_id", "telegram_verified_at"]
     fieldsets = [
         (None, {"fields": ["email", "username", "password"]}),
-        ("Профиль", {"fields": ["phone", "phone_verified", "department", "role"]}),
+        ("Profile", {"fields": ["phone", "phone_verified", "department", "role"]}),
         ("Telegram", {"fields": ["telegram_username", "telegram_chat_id", "telegram_verified_at"]}),
-        ("Доступ", {"fields": ["is_active", "is_staff", "is_superuser", "groups", "user_permissions"]}),
-        ("Даты", {"fields": ["date_joined", "last_login"]}),
+        ("Access", {"fields": ["is_active", "is_staff", "is_superuser", "groups", "user_permissions"]}),
+        ("Dates", {"fields": ["date_joined", "last_login"]}),
     ]
     add_fieldsets = [
         (None, {"classes": ["wide"], "fields": ["email", "username", "password1", "password2"]}),

@@ -32,7 +32,7 @@ DETRACTOR_MAX = 6
 PUSH_RESPONSE_WINDOW = timedelta(hours=24)
 
 MAX_TEXT_ANSWERS = 300
-NO_DEPARTMENT = "Без подразделения"
+NO_DEPARTMENT = "No department"
 
 
 def _percent(part: int, total: int) -> float | None:
@@ -325,19 +325,19 @@ def build_export_table(survey: Survey) -> tuple[list[str], list[list[Any]], list
     responses = list(survey.responses.select_related("department", "user").prefetch_related("answers"))
     threshold = survey.min_group_size if survey.is_anonymous else 1
 
-    header = ["Дата", "Подразделение"]
+    header = ["Date", "Department"]
     if not survey.is_anonymous:
-        header += ["Сотрудник", "E-mail"]
+        header += ["Employee", "Email"]
     header += [f"{question.order + 1}. {question.text}" for question in questions]
 
     notes: list[str] = []
     if survey.is_anonymous and len(responses) < threshold:
-        notes.append(f"Ответов меньше {threshold}: в анонимном опросе они не выгружаются.")
+        notes.append(f"This anonymous survey needs at least {threshold} responses before answers can be exported.")
         return header, [], notes
 
     department_sizes = Counter(response.department_id for response in responses)
     if survey.is_anonymous and any(size < threshold for size in department_sizes.values()):
-        notes.append(f"Подразделения, где ответов меньше {threshold}, не указаны.")
+        notes.append(f"Departments with fewer than {threshold} responses are hidden.")
 
     rows = []
     for response in responses:
@@ -355,11 +355,11 @@ def build_export_table(survey: Survey) -> tuple[list[str], list[list[Any]], list
     return header, rows, notes
 
 
-# Return the CSV export: UTF-8 with BOM and ";" separators, as Excel with Russian settings expects.
+# Return the comma-separated export with a UTF-8 BOM so Excel reads it correctly.
 def export_csv(survey: Survey) -> bytes:
     header, rows, notes = build_export_table(survey)
     buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=";")
+    writer = csv.writer(buffer)
     writer.writerow(header)
     writer.writerows(rows)
     for note in notes:
@@ -375,7 +375,7 @@ def export_xlsx(survey: Survey) -> bytes:
     header, rows, notes = build_export_table(survey)
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Ответы"
+    sheet.title = "Answers"
     sheet.append(header)
     for cell in sheet[1]:
         cell.font = Font(bold=True)
@@ -389,25 +389,25 @@ def export_xlsx(survey: Survey) -> bytes:
     data = survey_analytics(survey)
     participation = data["participation"]
     lines: list[list[Any]] = [
-        ["Опрос", survey.title],
-        ["Режим", survey.get_mode_display()],
-        ["Статус", survey.get_status_display()],
-        ["Приглашено", participation["invited"]],
-        ["Прошли", participation["completed"]],
-        ["Отклик, %", participation["rate"]],
+        ["Survey", survey.title],
+        ["Mode", survey.get_mode_display()],
+        ["Status", survey.get_status_display()],
+        ["Invited", participation["invited"]],
+        ["Completed", participation["completed"]],
+        ["Response rate (%)", participation["rate"]],
     ]
     if data["enps"]:
         enps = data["enps"]
         lines += [
             ["eNPS", enps["score"]],
-            ["Промоутеры (9–10)", enps["promoters"]],
-            ["Нейтралы (7–8)", enps["passives"]],
-            ["Критики (0–6)", enps["detractors"]],
+            ["Promoters (9–10)", enps["promoters"]],
+            ["Passives (7–8)", enps["passives"]],
+            ["Detractors (0–6)", enps["detractors"]],
         ]
     if data["hidden"]:
-        lines.append([f"Результаты скрыты: ответов меньше {data['min_group_size']}."])
+        lines.append([f"Results are hidden until there are at least {data['min_group_size']} responses."])
 
-    summary = workbook.create_sheet("Сводка")
+    summary = workbook.create_sheet("Summary")
     for line in lines:
         summary.append(line)
     summary.column_dimensions["A"].width = 24

@@ -2,11 +2,11 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Центр обратной связи{% endblock %}
+{% block title %}Feedback center{% endblock %}
 
 {% block content %}
     <div class="page-head">
-        <h1>Центр обратной связи</h1>
+        <h1>Feedback center</h1>
     </div>
 
     <div class="stack">
@@ -14,34 +14,34 @@
 
         {# Surveys waiting for an answer. #}
         <section class="card">
-            <div class="card-head"><h2>Ждут вашего ответа</h2></div>
-            <div id="activeSurveys" class="loading">Загрузка…</div>
+            <div class="card-head"><h2>Surveys to take</h2></div>
+            <div id="activeSurveys" class="loading">Loading…</div>
         </section>
 
         <div class="grid grid-2">
             {# Free-form feedback to HR. #}
             <section class="card">
-                <div class="card-head"><h2>Написать HR</h2></div>
+                <div class="card-head"><h2>Send feedback to HR</h2></div>
                 <form class="form" id="feedbackForm" novalidate>
                     <div class="field">
-                        <label for="category">Тема</label>
+                        <label for="category">Category</label>
                         <select class="select" id="category" name="category">
-                            <option value="idea">Идея</option>
-                            <option value="problem">Проблема</option>
-                            <option value="gratitude">Благодарность</option>
-                            <option value="other" selected>Другое</option>
+                            <option value="idea">Idea</option>
+                            <option value="problem">Problem</option>
+                            <option value="gratitude">Thanks</option>
+                            <option value="other" selected>Other</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="feedbackText">Сообщение</label>
+                        <label for="feedbackText">Message</label>
                         <textarea class="textarea" id="feedbackText" name="text" maxlength="4000" rows="5" required></textarea>
                     </div>
                     <label class="check">
                         <input type="checkbox" id="anonymous" name="is_anonymous">
-                        <span>Отправить анонимно<br><span class="muted small">HR не увидит, кто написал, но и ответить не сможет.</span></span>
+                        <span>Send anonymously<br><span class="muted small">HR cannot see who sent anonymous feedback or reply to it.</span></span>
                     </label>
                     <div class="form-actions">
-                        <button class="btn btn-primary" type="submit">Отправить</button>
+                        <button class="btn btn-primary" type="submit">Send</button>
                     </div>
                 </form>
             </section>
@@ -49,12 +49,12 @@
             {# Signed feedback with the HR replies, and the completed surveys. #}
             <div class="stack">
                 <section class="card">
-                    <div class="card-head"><h2>Мои обращения</h2></div>
-                    <div id="myFeedback" class="loading">Загрузка…</div>
+                    <div class="card-head"><h2>My feedback</h2></div>
+                    <div id="myFeedback" class="loading">Loading…</div>
                 </section>
                 <section class="card">
-                    <div class="card-head"><h2>Пройденные опросы</h2></div>
-                    <div id="completedSurveys" class="loading">Загрузка…</div>
+                    <div class="card-head"><h2>Completed surveys</h2></div>
+                    <div id="completedSurveys" class="loading">Loading…</div>
                 </section>
             </div>
         </div>

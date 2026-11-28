@@ -50,16 +50,16 @@ export async function getPushState() {
 // subscription made with an old server key is replaced.
 export async function enablePush() {
   if (!pushSupported()) {
-    throw new Error('Этот браузер не поддерживает push-уведомления на этом адресе: нужен HTTPS или localhost.');
+    throw new Error('Browser notifications require HTTPS or localhost.');
   }
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
-    throw new Error('Уведомления запрещены в браузере. Разрешите их в настройках сайта и попробуйте снова.');
+    throw new Error('Allow notifications in your browser settings and try again.');
   }
 
   const key = await getJson('/api/v1/push/key/');
   if (!key.enabled) {
-    throw new Error('Push-уведомления не настроены на сервере.');
+    throw new Error('The server has not set up push notifications.');
   }
   const keyBytes = keyToBytes(key.public_key);
   const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
@@ -110,18 +110,18 @@ export function mountPushBlock($container, options) {
     const state = await getPushState();
     let html;
     if (!state.supported) {
-      html = '<p class="muted">Этот браузер не может получать push-уведомления на этом адресе. '
-        + 'Нужен HTTPS или localhost. Приглашения придут в Telegram или на почту.</p>';
+      html = '<p class="muted">Browser notifications are unavailable at this address. '
+        + 'Use HTTPS or localhost, or check Telegram and email for invitations.</p>';
     } else if (state.subscribed) {
-      html = '<div class="row"><span class="badge badge-success">Включены в этом браузере</span></div>'
-        + '<p class="muted small">Новые опросы будут приходить уведомлением, даже когда сайт закрыт.</p>'
-        + '<button type="button" class="btn btn-sm" data-push-disable>Отключить</button>';
+      html = '<div class="row"><span class="badge badge-success">Enabled in this browser</span></div>'
+        + '<p class="muted small">Get notified about new surveys even when the site is closed.</p>'
+        + '<button type="button" class="btn btn-sm" data-push-disable>Disable</button>';
     } else if (state.permission === 'denied') {
-      html = '<p><span class="badge badge-warning">Запрещены в браузере</span></p>'
-        + '<p class="muted small">Разрешите уведомления для этого сайта в настройках браузера (значок замка в адресной строке) и обновите страницу.</p>';
+      html = '<p><span class="badge badge-warning">Blocked in this browser</span></p>'
+        + '<p class="muted small">Allow notifications for this site in your browser settings, then refresh.</p>';
     } else {
-      html = '<p class="muted">Включите уведомления, чтобы сразу узнавать о новых опросах.</p>'
-        + '<button type="button" class="btn btn-primary" data-push-enable>Включить уведомления</button>';
+      html = '<p class="muted">Turn on notifications for new surveys.</p>'
+        + '<button type="button" class="btn btn-primary" data-push-enable>Enable notifications</button>';
     }
     $container.html(html);
     if (settings.onChange) {
@@ -134,7 +134,7 @@ export function mountPushBlock($container, options) {
     setBusy($button, true);
     try {
       await enablePush();
-      toast('Уведомления включены.', 'success');
+      toast('Notifications enabled.', 'success');
     } catch (error) {
       toastError(error);
     }
@@ -146,7 +146,7 @@ export function mountPushBlock($container, options) {
     setBusy($button, true);
     try {
       await disablePush();
-      toast('Уведомления в этом браузере отключены.');
+      toast('Notifications disabled in this browser.');
     } catch (error) {
       toastError(error);
     }

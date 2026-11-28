@@ -64,13 +64,13 @@ def normalize_email(value: Any) -> str:
     return str(value or "").strip().lower()
 
 
-# Return the phone in +<digits> form; Russian numbers written with 8 or 7 get the +7 prefix.
+# Normalize the number to international format and accept legacy +7 numbers entered without a plus.
 def normalize_phone(value: Any) -> str:
     phone = re.sub(r"[\s()\-]", "", str(value or "").strip())
     if len(phone) == 11 and phone[0] in "78":
         phone = "+7" + phone[1:]
     if not _PHONE_RE.match(phone):
-        raise _invalid("Укажите номер телефона в формате +7 900 000-00-00.", "phone")
+        raise _invalid("Enter a phone number with a country code, for example +1 202 555 0147.", "phone")
     return phone
 
 
@@ -81,13 +81,13 @@ def normalize_telegram_username(value: Any) -> str:
         return ""
     if not _TELEGRAM_USERNAME_RE.match(name):
         raise _invalid(
-            "Имя в Telegram: 5–32 символа — латинские буквы, цифры и подчёркивание, начинается с буквы.",
+            "Use 5–32 Latin letters, digits, or underscores and start with a letter.",
             "telegram_username",
         )
     return name
 
 
-# Hide most of an e-mail address for messages like "code sent to i***@corp.ru".
+# Hide most of an e-mail address for messages like "code sent to j***@example.com".
 def mask_email(email: str) -> str:
     name, _, domain = email.partition("@")
     return f"{name[:1]}***@{domain}"
@@ -127,9 +127,9 @@ def _check_unique(email: str, username: str, exclude: User | None = None) -> Non
     if exclude is not None:
         users = users.exclude(pk=exclude.pk)
     if email and users.filter(email__iexact=email).exists():
-        raise _invalid("Аккаунт с таким e-mail уже есть. Войдите в него.", "email")
+        raise _invalid("An account with this email already exists. Sign in to continue.", "email")
     if username and users.filter(username__iexact=username).exists():
-        raise _invalid("Это имя пользователя уже занято.", "username")
+        raise _invalid("This username is already taken.", "username")
 
 
 # Raise when registration is limited to some e-mail domains and this one is not among them.
@@ -137,7 +137,7 @@ def _check_email_domain(email: str) -> None:
     allowed = [str(domain).strip().lower().lstrip("@") for domain in load_settings().get("allowed_email_domains") or []]
     allowed = [domain for domain in allowed if domain]
     if allowed and email.partition("@")[2] not in allowed:
-        raise _invalid("Регистрация доступна только для корпоративной почты.", "email")
+        raise _invalid("Use your work email to sign up.", "email")
 
 
 # Codes
@@ -153,7 +153,7 @@ def _check_cooldown(owner_codes: QuerySet) -> None:
         return
     left = math.ceil(CODE_RESEND_SECONDS - (timezone.now() - latest.created_at).total_seconds())
     if left > 0:
-        raise Throttled(wait=left, detail="Новый код пока нельзя запросить.")
+        raise Throttled(wait=left, detail="Wait before requesting a new code.")
 
 
 # Create a new code for the owner of the given codes and expire the older ones. Return the record
@@ -196,14 +196,14 @@ def _consume_code(owner_codes: QuerySet, purpose: str, code: Any) -> Verificatio
     with transaction.atomic():
         record = owner_codes.filter(used_at__isnull=True, expires_at__gt=now).order_by("-created_at").first()
         if record is None:
-            error = "Код истёк или не запрашивался. Запросите новый код."
+            error = "There is no active code. Request a new one."
         elif record.attempts >= CODE_MAX_ATTEMPTS:
-            error = "Слишком много неверных попыток. Запросите новый код."
+            error = "Too many incorrect attempts. Request a new code."
         elif not constant_time_compare(record.code_hash, _hash_code(purpose, entered)):
             record.attempts += 1
             record.save(update_fields=["attempts"])
             left = CODE_MAX_ATTEMPTS - record.attempts
-            error = f"Неверный код. Осталось попыток: {left}." if left else "Неверный код. Запросите новый код."
+            error = f"Incorrect code. Attempts remaining: {left}." if left else "Incorrect code. Request a new code."
         else:
             record.used_at = now
             record.save(update_fields=["used_at"])
@@ -218,7 +218,7 @@ def _consume_code(owner_codes: QuerySet, purpose: str, code: Any) -> Verificatio
 def _deliver_code(user: User, code: str, purpose: str) -> list[str]:
     delivered = []
     if notifications.send_code_email(user.email, code, purpose, CODE_TTL_MINUTES):
-        delivered.append(f"e-mail {mask_email(user.email)}")
+        delivered.append(f"email {mask_email(user.email)}")
     if user.telegram_verified and telegram.send_code(
         user.telegram_chat_id,
         code,
@@ -242,7 +242,7 @@ def delete_old_codes() -> int:
 def send_login_code(login: Any) -> CodeDelivery:
     user = find_user_by_login(login)
     if user is None:
-        raise _invalid("Аккаунт не найден. Проверьте данные или зарегистрируйтесь.", "login")
+        raise _invalid("Account not found. Check your details or sign up.", "login")
 
     owner_codes = VerificationCode.objects.filter(purpose=CodePurpose.LOGIN, user=user)
     _check_cooldown(owner_codes)
@@ -250,7 +250,7 @@ def send_login_code(login: Any) -> CodeDelivery:
     channels = _deliver_code(user, code, CodePurpose.LOGIN)
     if not channels:
         _expire(record)
-        raise _invalid("Не удалось отправить код. Попробуйте позже.")
+        raise _invalid("We could not send the code. Try again later.")
 
     logger.info("Sign-in code for @%s sent to: %s.", user.username, ", ".join(channels))
     return CodeDelivery(channels)
@@ -260,7 +260,7 @@ def send_login_code(login: Any) -> CodeDelivery:
 def confirm_login(login: Any, code: Any) -> User:
     user = find_user_by_login(login)
     if user is None:
-        raise _invalid("Аккаунт не найден.", "login")
+        raise _invalid("Account not found.", "login")
 
     _consume_code(VerificationCode.objects.filter(purpose=CodePurpose.LOGIN, user=user), CodePurpose.LOGIN, code)
     logger.info("@%s signed in.", user.username)
@@ -281,7 +281,7 @@ def start_registration(data: dict[str, Any]) -> CodeDelivery:
     _check_email_domain(email)
     _check_unique(email, username)
     if department_id is not None and not Department.objects.filter(pk=department_id).exists():
-        raise _invalid("Подразделение не найдено.", "department_id")
+        raise _invalid("Department not found.", "department_id")
 
     owner_codes = VerificationCode.objects.filter(purpose=CodePurpose.REGISTER, email=email)
     _check_cooldown(owner_codes)
@@ -295,10 +295,10 @@ def start_registration(data: dict[str, Any]) -> CodeDelivery:
     record, code = _create_code(CodePurpose.REGISTER, owner_codes, email=email, payload=payload)
     if not notifications.send_code_email(email, code, CodePurpose.REGISTER, CODE_TTL_MINUTES):
         _expire(record)
-        raise _invalid("Не удалось отправить письмо с кодом. Проверьте адрес или попробуйте позже.", "email")
+        raise _invalid("We could not email the code. Check the address or try again later.", "email")
 
     logger.info("Registration code for %s sent.", mask_email(email))
-    return CodeDelivery([f"e-mail {mask_email(email)}"])
+    return CodeDelivery([f"email {mask_email(email)}"])
 
 
 # Create the account from the registration form once its code is confirmed.
@@ -322,7 +322,7 @@ def complete_registration(email: Any, code: Any) -> User:
             department=department,
         )
     except IntegrityError:
-        raise _invalid("Аккаунт с такими данными уже существует.") from None
+        raise _invalid("An account with these details already exists.") from None
 
     logger.info("Account @%s registered.", user.username)
     return user
@@ -349,7 +349,7 @@ def update_profile(user: User, data: dict[str, Any]) -> User:
         department_id = data["department_id"]
         user.department = Department.objects.filter(pk=department_id).first() if department_id else None
         if department_id and user.department is None:
-            raise _invalid("Подразделение не найдено.", "department_id")
+            raise _invalid("Department not found.", "department_id")
 
     if "telegram_username" in data:
         set_telegram_username(user, data["telegram_username"], save=False)
@@ -357,7 +357,7 @@ def update_profile(user: User, data: dict[str, Any]) -> User:
     try:
         user.save()
     except IntegrityError:
-        raise _invalid("Это имя пользователя уже занято.", "username") from None
+        raise _invalid("This username is already taken.", "username") from None
     return user
 
 
@@ -392,7 +392,7 @@ def user_for_chat(chat_id: int) -> User | None:
 def issue_telegram_code(user: User, chat_id: int, telegram_username: str) -> str:
     other = User.objects.filter(telegram_chat_id=chat_id).exclude(pk=user.pk).first()
     if other is not None:
-        raise _invalid(f"Этот Telegram уже подключён к аккаунту @{other.username}. Сначала отключите его там.")
+        raise _invalid(f"This Telegram account is already linked to @{other.username}. Unlink it from that account first.")
 
     owner_codes = VerificationCode.objects.filter(purpose=CodePurpose.TELEGRAM, user=user)
     _check_cooldown(owner_codes)
@@ -409,7 +409,7 @@ def issue_telegram_code(user: User, chat_id: int, telegram_username: str) -> str
 # Link the Telegram chat once the code from the bot is entered on the site.
 def confirm_telegram(user: User, code: Any) -> User:
     if not user.telegram_username:
-        raise _invalid("Сначала укажите имя пользователя Telegram.", "telegram_username")
+        raise _invalid("Enter your Telegram username first.", "telegram_username")
 
     record = _consume_code(
         VerificationCode.objects.filter(purpose=CodePurpose.TELEGRAM, user=user),
@@ -419,9 +419,9 @@ def confirm_telegram(user: User, code: Any) -> User:
     chat_id = int(record.payload["chat_id"])
     telegram_username = str(record.payload.get("telegram_username") or "")
     if telegram_username.lower() != user.telegram_username.lower():
-        raise _invalid("Имя в Telegram изменилось. Напишите боту снова и введите новый код.", "code")
+        raise _invalid("Your Telegram username changed. Message the bot again for a new code.", "code")
     if User.objects.filter(telegram_chat_id=chat_id).exclude(pk=user.pk).exists():
-        raise _invalid("Этот Telegram уже подключён к другому аккаунту.", "code")
+        raise _invalid("This Telegram account is already linked to another account.", "code")
 
     user.telegram_username = telegram_username
     user.telegram_chat_id = chat_id
@@ -445,7 +445,7 @@ def disconnect_telegram(user: User) -> User:
 def grant_hr(login: Any) -> User:
     user = find_user_by_login(login)
     if user is None:
-        raise NotFound("Аккаунт не найден.")
+        raise NotFound("Account not found.")
     if user.role == UserRole.EMPLOYEE:
         user.role = UserRole.HR
         user.save(update_fields=["role"])

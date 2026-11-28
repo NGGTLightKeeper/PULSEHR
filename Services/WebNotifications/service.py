@@ -32,7 +32,7 @@ def send_push_invitation(user: User, survey: Survey, link: str) -> SendResult:
         return SendResult(False, "Web Push keys are not configured")
 
     payload = {
-        "title": "PULSEHR: новый опрос",
+        "title": "PULSEHR: New survey",
         "body": survey.title,
         "url": link,
         "tag": f"survey-{survey.id}",

@@ -3,7 +3,7 @@
 import { getJson, postJson } from '../api.js';
 import { clearErrors, escHtml, setBusy, showErrors, startCountdown, toastError } from '../common.js';
 
-const RESEND_LABEL = 'Отправить код ещё раз';
+const RESEND_LABEL = 'Resend code';
 
 // Registration page.
 // Step 1 checks the form and sends the code to the e-mail, step 2 creates the account.
@@ -25,7 +25,7 @@ $(function initRegisterPage() {
         const indent = '  '.repeat(department.depth);
         return `<option value="${department.id}">${indent}${escHtml(department.name)}</option>`;
       });
-      $('#department').html(`<option value="">Выберите подразделение</option>${options.join('')}`);
+      $('#department').html(`<option value="">Select a department</option>${options.join('')}`);
     } catch (error) {
       toastError(error);
     }

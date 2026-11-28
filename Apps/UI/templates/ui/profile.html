@@ -2,12 +2,12 @@
 {% load static %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Профиль{% endblock %}
+{% block title %}Profile{% endblock %}
 {% block page_class %}page-narrow{% endblock %}
 
 {% block content %}
     <div class="page-head">
-        <h1>Профиль</h1>
+        <h1>Profile</h1>
     </div>
 
     <div class="stack">
@@ -16,30 +16,30 @@
             <form class="form" id="profileForm" novalidate>
                 <div class="grid grid-2">
                     <div class="field">
-                        <label for="email">E-mail</label>
+                        <label for="email">Email</label>
                         <input class="input" id="email" disabled>
-                        <span class="field-hint">Используется для входа.</span>
+                        <span class="field-hint">Used to sign in.</span>
                     </div>
                     <div class="field">
-                        <label for="role">Роль</label>
+                        <label for="role">Role</label>
                         <input class="input" id="role" disabled>
                     </div>
                     <div class="field">
-                        <label for="username">Имя пользователя</label>
+                        <label for="username">Username</label>
                         <input class="input" id="username" name="username" maxlength="32" required>
-                        <span class="field-hint">Показывается вместо e-mail и телефона.</span>
+                        <span class="field-hint">This name appears on your profile and in identified surveys.</span>
                     </div>
                     <div class="field">
-                        <label for="phone">Телефон <span id="phoneBadge"></span></label>
-                        <input class="input" id="phone" name="phone" type="tel" placeholder="+7 900 000-00-00">
+                        <label for="phone">Phone number <span id="phoneBadge"></span></label>
+                        <input class="input" id="phone" name="phone" type="tel" placeholder="+1 202 555 0147">
                     </div>
                     <div class="field">
-                        <label for="department">Подразделение</label>
+                        <label for="department">Department</label>
                         <select class="select" id="department" name="department_id"></select>
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button class="btn btn-primary" type="submit">Сохранить</button>
+                    <button class="btn btn-primary" type="submit">Save</button>
                 </div>
             </form>
         </section>
@@ -50,7 +50,7 @@
                 <div id="telegramBlock"></div>
             </section>
             <section class="card">
-                <div class="card-head"><h2>Push-уведомления</h2></div>
+                <div class="card-head"><h2>Browser notifications</h2></div>
                 <div id="pushBlock"></div>
             </section>
         </div>

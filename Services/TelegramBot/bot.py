@@ -23,9 +23,9 @@ POLL_TIMEOUT_SECONDS = 25
 
 # Commands shown in the Telegram menu.
 COMMANDS = [
-    BotCommand("start", "Подтвердить Telegram для PULSEHR"),
-    BotCommand("surveys", "Мои активные опросы"),
-    BotCommand("help", "Что умеет бот"),
+    BotCommand("start", "Verify Telegram for PULSEHR"),
+    BotCommand("surveys", "My active surveys"),
+    BotCommand("help", "Bot help"),
 ]
 
 
@@ -46,12 +46,12 @@ def _handler(func: Callable[[Message], None]) -> Callable[[Message], None]:
 
 @_handler
 def _send_help(message: Message) -> None:
-    about = escape_markdown("— корпоративные pulse-опросы.")
+    about = escape_markdown("runs employee pulse surveys.")
     steps = escape_markdown(
-        "Укажите свой @username в профиле PULSEHR и напишите сюда любое сообщение — я пришлю код "
-        "подтверждения. После этого сюда будут приходить коды входа и приглашения в опросы."
+        "Add your Telegram @username to your PULSEHR profile and send me a message. I will send a "
+        "verification code. Once linked, you can receive sign-in codes and survey invitations here."
     )
-    commands = escape_markdown("/surveys — активные опросы")
+    commands = escape_markdown("/surveys — active surveys")
     telegram.send_markdown(message.chat.id, f"{mbold('PULSEHR')} {about}\n\n{steps}\n\n{commands}")
 
 
@@ -61,15 +61,15 @@ def _send_surveys(message: Message) -> None:
     chat_id = message.chat.id
     user = accounts.user_for_chat(chat_id)
     if user is None:
-        telegram.send_markdown(chat_id, escape_markdown("Сначала подтвердите Telegram в профиле PULSEHR."))
+        telegram.send_markdown(chat_id, escape_markdown("Verify Telegram in your PULSEHR profile first."))
         return
 
     pending = surveys.pending_surveys(user)
     if not pending:
-        telegram.send_markdown(chat_id, escape_markdown("Активных опросов нет."))
+        telegram.send_markdown(chat_id, escape_markdown("There are no active surveys."))
         return
 
-    lines = [mbold("Активные опросы:")]
+    lines = [mbold("Active surveys:")]
     for survey in pending:
         lines.append(escape_markdown(f"• {survey.title}\n  {settings.SITE_URL}/surveys/{survey.id}/"))
     telegram.send_markdown(chat_id, "\n".join(lines))
@@ -96,16 +96,16 @@ def _confirm_account(message: Message) -> None:
 
     linked = accounts.user_for_chat(chat_id)
     if linked is not None:
-        text = f"{escape_markdown('Telegram подключён к аккаунту')} {mbold('@' + linked.username)}\\. /surveys"
+        text = f"{escape_markdown('Telegram is linked to')} {mbold('@' + linked.username)}\\. /surveys"
     elif not telegram_username:
         text = escape_markdown(
-            "У вашего Telegram нет имени пользователя (@username). Задайте его в настройках Telegram, "
-            "укажите в профиле PULSEHR и напишите сюда снова."
+            "Your Telegram account has no @username. Set one in Telegram, then "
+            "add it to your PULSEHR profile and message me again."
         )
     else:
         text = escape_markdown(
-            f"Укажите @{telegram_username} в профиле PULSEHR ({settings.SITE_URL}/profile/) "
-            "и напишите сюда снова — я пришлю код подтверждения."
+            f"Add @{telegram_username} to your PULSEHR profile ({settings.SITE_URL}/profile/) "
+            "and message me again for a verification code."
         )
     telegram.send_markdown(chat_id, text)
 

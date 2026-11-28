@@ -160,21 +160,21 @@ def _value_error(question: QuestionNode, answer: dict[str, Any]) -> str | None:
     options, number, text = answer["options"], answer["number"], answer["text"]
     if question.kind in CHOICE_KINDS:
         if number is not None or text:
-            return "Неверный формат ответа."
+            return "Invalid answer format."
         if len(set(options)) != len(options) or not set(options) <= set(question.options):
-            return "Выбран неизвестный вариант."
+            return "An unknown option was selected."
         if question.kind == QuestionKind.SINGLE and len(options) != 1:
-            return "Выберите один вариант."
+            return "Select one option."
     elif question.kind in NUMBER_KINDS:
         if options or text:
-            return "Неверный формат ответа."
+            return "Invalid answer format."
         if not _is_int(number) or not question.low <= number <= question.high:
-            return f"Оценка должна быть от {question.low} до {question.high}."
+            return f"Enter a rating from {question.low} to {question.high}."
     else:
         if options or number is not None:
-            return "Неверный формат ответа."
+            return "Invalid answer format."
         if len(text) > MAX_TEXT_LENGTH:
-            return f"Ответ длиннее {MAX_TEXT_LENGTH} символов."
+            return f"Use at most {MAX_TEXT_LENGTH} characters."
     return None
 
 
@@ -182,16 +182,16 @@ def _value_error(question: QuestionNode, answer: dict[str, Any]) -> str | None:
 # Questions off the path must stay unanswered, required questions on it must be answered.
 def validate_answers(questions: list[QuestionNode], answers: dict[str, dict[str, Any]]) -> dict[str, str]:
     known_keys = {question.key for question in questions}
-    errors = {key: "Неизвестный вопрос." for key in answers if key not in known_keys}
+    errors = {key: "Unknown question." for key in answers if key not in known_keys}
     path = set(walk(questions, answers))
     for question in questions:
         answer = answers.get(question.key, EMPTY_ANSWER)
         if question.key not in path:
             if is_answered(answer):
-                errors[question.key] = "Этот вопрос не входит в ваш маршрут по опросу."
+                errors[question.key] = "This question is outside your survey path."
         elif not is_answered(answer):
             if question.required:
-                errors[question.key] = "Ответ обязателен."
+                errors[question.key] = "An answer is required."
         elif error := _value_error(question, answer):
             errors[question.key] = error
     return errors
@@ -200,27 +200,27 @@ def validate_answers(questions: list[QuestionNode], answers: dict[str, dict[str,
 # Return the problems of one branch rule of the question at index.
 def _rule_errors(question: QuestionNode, rule: RuleNode, index: int, positions: dict[str, int]) -> list[str]:
     if rule.operator not in OPERATORS:
-        return ["неизвестное условие перехода."]
+        return ["unknown branching condition."]
 
     errors: list[str] = []
     if rule.operator in OPTION_OPERATORS:
         if question.kind not in CHOICE_KINDS:
-            errors.append("условие по варианту возможно только у вопросов с вариантами.")
+            errors.append("only choice questions can use a condition based on an option.")
         elif rule.option not in question.options:
-            errors.append("условие ссылается на вариант другого вопроса.")
+            errors.append("the condition refers to an option from another question.")
     if rule.operator == "range":
         if question.kind not in NUMBER_KINDS:
-            errors.append("условие по диапазону возможно только у шкал.")
+            errors.append("only rating questions can use a range condition.")
         elif rule.min is None and rule.max is None:
-            errors.append("у диапазона нужна хотя бы одна граница.")
+            errors.append("a range needs at least one bound.")
         elif rule.min is not None and rule.max is not None and rule.min > rule.max:
-            errors.append("нижняя граница диапазона больше верхней.")
+            errors.append("the lower bound is greater than the upper bound.")
     if rule.target is not None:
         target_index = positions.get(rule.target)
         if target_index is None:
-            errors.append("переход к несуществующему вопросу.")
+            errors.append("the branch points to a question that does not exist.")
         elif target_index <= index:
-            errors.append("переходить можно только к следующим вопросам.")
+            errors.append("branches can only jump to later questions.")
     return errors
 
 
@@ -230,24 +230,24 @@ def validate_structure(questions: list[QuestionNode]) -> list[str]:
     positions: dict[str, int] = {}
     for index, question in enumerate(questions):
         if question.key in positions:
-            errors.append(f"Вопрос {index + 1}: повторяющийся ключ.")
+            errors.append(f"Question {index + 1}: duplicate key.")
         positions.setdefault(question.key, index)
 
     for index, question in enumerate(questions):
         number = index + 1
         if question.kind not in QuestionKind.values:
-            errors.append(f"Вопрос {number}: неизвестный тип вопроса.")
+            errors.append(f"Question {number}: unknown question type.")
             continue
         if question.kind in CHOICE_KINDS and len(question.options) < 2:
-            errors.append(f"Вопрос {number}: нужно минимум два варианта ответа.")
+            errors.append(f"Question {number}: at least two options are required.")
         if question.kind in CHOICE_KINDS and len(set(question.options)) != len(question.options):
-            errors.append(f"Вопрос {number}: повторяющиеся варианты ответа.")
+            errors.append(f"Question {number}: duplicate answer options.")
         if question.kind in NUMBER_KINDS:
             low, high = question.low, question.high
             if low is None or high is None or low >= high or high - low > MAX_SCALE_SPAN:
-                errors.append(f"Вопрос {number}: шкала должна содержать от 2 до {MAX_SCALE_SPAN + 1} значений.")
+                errors.append(f"Question {number}: the scale must have 2 to {MAX_SCALE_SPAN + 1} values.")
         for rule in question.rules:
-            errors.extend(f"Вопрос {number}: {message}" for message in _rule_errors(question, rule, index, positions))
+            errors.extend(f"Question {number}: {message}" for message in _rule_errors(question, rule, index, positions))
     return errors
 
 
@@ -332,7 +332,7 @@ def build_nodes(survey: Survey) -> list[QuestionNode]:
 # Replace the questions of a draft with the structure data in one transaction. The keys of
 # questions and options only connect the rules to them; the stored objects get new ids.
 def save_structure(survey: Survey, questions: list[dict[str, Any]]) -> None:
-    _require_status(survey, {SurveyStatus.DRAFT}, "Вопросы можно менять только у черновика.")
+    _require_status(survey, {SurveyStatus.DRAFT}, "You can edit questions only in a draft.")
     errors = validate_structure(nodes_from_payload(questions))
     if errors:
         raise ValidationError({"questions": errors})
@@ -394,7 +394,7 @@ def _require_status(survey: Survey, statuses: set[str], message: str) -> None:
 
 def _check_dates(survey: Survey) -> None:
     if survey.starts_at and survey.ends_at and survey.ends_at <= survey.starts_at:
-        raise ValidationError({"ends_at": ["Дата окончания должна быть позже даты начала."]})
+        raise ValidationError({"ends_at": ["The end date must be after the start date."]})
 
 
 def create_survey(user: User, *, title: str, description: str = "", mode: str = SurveyMode.ANONYMOUS) -> Survey:
@@ -404,9 +404,9 @@ def create_survey(user: User, *, title: str, description: str = "", mode: str = 
 # Apply new settings. After publishing only the title, the description and the end date may change.
 def update_settings(survey: Survey, data: dict[str, Any]) -> Survey:
     if survey.status == SurveyStatus.CLOSED:
-        raise ValidationError(["Завершённый опрос изменить нельзя."])
+        raise ValidationError(["A closed survey cannot be edited."])
     if survey.status != SurveyStatus.DRAFT and DRAFT_ONLY_FIELDS & set(data):
-        raise ValidationError(["После публикации можно менять только название, описание и дату окончания."])
+        raise ValidationError(["After publishing, only the title, description, and end date can change."])
 
     data = dict(data)
     departments = data.pop("audience_departments", None)
@@ -423,7 +423,7 @@ def update_settings(survey: Survey, data: dict[str, Any]) -> Survey:
 
 # Delete a draft; published surveys keep their answers and can only be closed.
 def delete_draft(survey: Survey) -> None:
-    _require_status(survey, {SurveyStatus.DRAFT}, "Удалить можно только черновик.")
+    _require_status(survey, {SurveyStatus.DRAFT}, "You can delete only draft surveys.")
     survey.delete()
 
 
@@ -431,7 +431,7 @@ def delete_draft(survey: Survey) -> None:
 def duplicate(survey: Survey, user: User) -> Survey:
     with transaction.atomic():
         copy = Survey.objects.create(
-            title=f"{survey.title} (копия)"[:200],
+            title=f"{survey.title} (copy)"[:200],
             description=survey.description,
             mode=survey.mode,
             created_by=user,
@@ -484,25 +484,25 @@ def department_tree() -> list[dict[str, Any]]:
 # Publish a draft: it starts now, or waits for its start date.
 def publish(survey: Survey) -> Survey:
     now = timezone.now()
-    _require_status(survey, {SurveyStatus.DRAFT}, "Опубликовать можно только черновик.")
+    _require_status(survey, {SurveyStatus.DRAFT}, "You can publish only draft surveys.")
 
     nodes = build_nodes(survey)
     if not nodes:
-        raise ValidationError(["Добавьте хотя бы один вопрос."])
+        raise ValidationError(["Add at least one question."])
     errors = validate_structure(nodes)
     if errors:
         raise ValidationError({"questions": errors})
     if not survey.audience_all and not survey.audience_departments.exists():
-        raise ValidationError({"audience_departments": ["Выберите подразделения или отправьте опрос всем сотрудникам."]})
+        raise ValidationError({"audience_departments": ["Select departments or send the survey to all employees."]})
     if survey.ends_at and survey.ends_at <= now:
-        raise ValidationError({"ends_at": ["Дата окончания уже прошла."]})
+        raise ValidationError({"ends_at": ["The end date has already passed."]})
     _check_dates(survey)
 
     survey.published_at = now
     if survey.starts_at and survey.starts_at > now:
         survey.status = SurveyStatus.SCHEDULED
         survey.save(update_fields=["status", "published_at", "updated_at"])
-        logger.info("Survey «%s» is scheduled for %s.", survey.title, timezone.localtime(survey.starts_at))
+        logger.info("Survey %r is scheduled for %s.", survey.title, timezone.localtime(survey.starts_at))
         return survey
 
     activate(survey, now)
@@ -524,20 +524,20 @@ def activate(survey: Survey, now: datetime) -> int:
         )
         notifications.create_dispatches(survey.participations.all(), now)
 
-    logger.info("Survey «%s» started for %s participant(s).", survey.title, len(users))
+    logger.info("Survey %r started for %s participant(s).", survey.title, len(users))
     return len(users)
 
 
 # Finish a survey and cancel the notifications that were not sent yet.
 def close(survey: Survey) -> Survey:
-    _require_status(survey, {SurveyStatus.ACTIVE, SurveyStatus.SCHEDULED}, "Завершить можно только идущий опрос.")
+    _require_status(survey, {SurveyStatus.ACTIVE, SurveyStatus.SCHEDULED}, "Only active or scheduled surveys can be closed.")
     with transaction.atomic():
         survey.status = SurveyStatus.CLOSED
         survey.closed_at = timezone.now()
         survey.save(update_fields=["status", "closed_at", "updated_at"])
         notifications.cancel_survey_dispatches(survey)
 
-    logger.info("Survey «%s» closed.", survey.title)
+    logger.info("Survey %r closed.", survey.title)
     return survey
 
 
@@ -564,10 +564,10 @@ ENPS_TEMPLATE: list[dict[str, Any]] = [
     {
         "key": "enps",
         "kind": "enps",
-        "text": "Насколько вероятно, что вы порекомендуете нашу компанию как место работы друзьям или знакомым?",
-        "help_text": "0 — точно нет, 10 — точно да",
-        "min_label": "Точно нет",
-        "max_label": "Точно да",
+        "text": "How likely are you to recommend our company as a place to work?",
+        "help_text": "0 = not at all likely, 10 = extremely likely",
+        "min_label": "Not at all likely",
+        "max_label": "Extremely likely",
         "rules": [
             {"operator": "range", "min": 0, "max": 6, "target": "improve"},
             {"operator": "range", "min": 7, "max": 8, "target": "raise"},
@@ -577,41 +577,41 @@ ENPS_TEMPLATE: list[dict[str, Any]] = [
     {
         "key": "improve",
         "kind": "text",
-        "text": "Что нам стоит изменить в первую очередь?",
+        "text": "What should we change first?",
         "is_required": False,
         "rules": [{"operator": "always", "target": "satisfaction"}],
     },
     {
         "key": "raise",
         "kind": "text",
-        "text": "Что могло бы повысить вашу оценку?",
+        "text": "What would raise your score?",
         "is_required": False,
         "rules": [{"operator": "always", "target": "satisfaction"}],
     },
     {
         "key": "like",
         "kind": "text",
-        "text": "Что вам больше всего нравится в работе у нас?",
+        "text": "What do you like most about working here?",
         "is_required": False,
     },
     {
         "key": "satisfaction",
         "kind": "scale",
-        "text": "Насколько вы удовлетворены своей работой в целом?",
+        "text": "How satisfied are you with your job overall?",
         "scale_min": 1,
         "scale_max": 5,
-        "min_label": "Совсем нет",
-        "max_label": "Полностью",
+        "min_label": "Not at all satisfied",
+        "max_label": "Completely satisfied",
     },
     {
         "key": "support",
         "kind": "single",
-        "text": "Чувствуете ли вы поддержку со стороны руководителя?",
+        "text": "Do you feel supported by your manager?",
         "options": [
-            {"key": "yes", "text": "Да"},
-            {"key": "rather_yes", "text": "Скорее да"},
-            {"key": "rather_no", "text": "Скорее нет"},
-            {"key": "no", "text": "Нет"},
+            {"key": "yes", "text": "Yes"},
+            {"key": "rather_yes", "text": "Mostly yes"},
+            {"key": "rather_no", "text": "Mostly no"},
+            {"key": "no", "text": "No"},
         ],
     },
 ]
@@ -619,8 +619,8 @@ ENPS_TEMPLATE: list[dict[str, Any]] = [
 # Available templates: title, description and questions.
 TEMPLATES = {
     "enps": (
-        "Пульс-опрос eNPS",
-        "Короткий опрос о том, насколько сотрудники готовы рекомендовать компанию как место работы.",
+        "eNPS Pulse Survey",
+        "A short survey about how likely employees are to recommend the company as a place to work.",
         ENPS_TEMPLATE,
     ),
 }
@@ -628,7 +628,7 @@ TEMPLATES = {
 
 def create_from_template(user: User, template: str) -> Survey:
     if template not in TEMPLATES:
-        raise ValidationError({"template": ["Неизвестный шаблон."]})
+        raise ValidationError({"template": ["Unknown template."]})
 
     title, description, questions = TEMPLATES[template]
     with transaction.atomic():
@@ -650,7 +650,7 @@ def ensure_participations(user: User) -> None:
 # the user's audience. Raise NotFound when the survey is not available to the user.
 def _participation(survey: Survey | None, user: User) -> SurveyParticipation:
     if survey is None or survey.status == SurveyStatus.DRAFT:
-        raise NotFound("Опрос не найден.")
+        raise NotFound("Survey not found.")
 
     participation = survey.participations.filter(user=user).first()
     if participation is None and survey.status == SurveyStatus.ACTIVE and in_audience(survey, user):
@@ -660,7 +660,7 @@ def _participation(survey: Survey | None, user: User) -> SurveyParticipation:
             defaults={"department": user.department},
         )
     if participation is None:
-        raise NotFound("Опрос не найден или недоступен.")
+        raise NotFound("Survey not found or unavailable.")
     return participation
 
 
@@ -702,16 +702,16 @@ def open_survey(survey_id: Any, user: User) -> tuple[Survey, SurveyParticipation
 # date; the participation records the fact of completion separately.
 def submit(survey_id: Any, user: User, raw_answers: Any) -> SurveyResponse:
     if not isinstance(raw_answers, dict):
-        raise ValidationError({"answers": ["Неверный формат ответов."]})
+        raise ValidationError({"answers": ["Invalid survey answers."]})
     answers = {str(key): normalize_answer(value) for key, value in raw_answers.items()}
 
     with transaction.atomic():
         survey = Survey.objects.filter(pk=survey_id).first()
         participation = _participation(survey, user)
         if survey.status != SurveyStatus.ACTIVE:
-            raise ValidationError(["Опрос уже завершён."])
+            raise ValidationError(["This survey has already closed."])
         if participation.completed_at is not None:
-            raise ValidationError(["Вы уже прошли этот опрос."])
+            raise ValidationError(["You have already completed this survey."])
 
         nodes = build_nodes(survey)
         errors = validate_answers(nodes, answers)
@@ -750,5 +750,5 @@ def submit(survey_id: Any, user: User, raw_answers: Any) -> SurveyResponse:
         participation.save(update_fields=["completed_at", "opened_at", "completed_channel"])
         notifications.stop_dispatch(participation, DispatchStatus.DONE)
 
-    logger.info("Survey «%s»: a response was received.", survey.title)
+    logger.info("Survey %r: a response was received.", survey.title)
     return response

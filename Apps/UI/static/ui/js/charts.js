@@ -1,6 +1,6 @@
 // Copyright NGGT.LightKeeper. All Rights Reserved.
 
-import { escHtml, percent } from './common.js';
+import { escHtml, LOCALE, percent } from './common.js';
 
 // Chart.js.
 // Read a theme color from the CSS variables, so the charts follow the light and dark themes.
@@ -14,6 +14,7 @@ export function renderChart(canvas, config) {
   if (previous) {
     previous.destroy();
   }
+  Chart.defaults.locale = LOCALE;
   Chart.defaults.color = themeColor('--c-text-muted');
   Chart.defaults.borderColor = themeColor('--c-border');
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
@@ -60,9 +61,9 @@ export function histogramHtml(distribution, isEnps) {
 export function enpsSplitHtml(summary) {
   const total = Math.max(1, summary.total);
   const parts = [
-    ['--c-success', summary.promoters, 'Промоутеры (9–10)'],
-    ['--c-neutral', summary.passives, 'Нейтралы (7–8)'],
-    ['--c-danger', summary.detractors, 'Критики (0–6)']
+    ['--c-success', summary.promoters, 'Promoters (9–10)'],
+    ['--c-neutral', summary.passives, 'Passives (7–8)'],
+    ['--c-danger', summary.detractors, 'Detractors (0–6)']
   ];
   return `
     <div class="enps-split">${parts.map(function part(item) {

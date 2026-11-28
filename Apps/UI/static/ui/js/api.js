@@ -35,7 +35,7 @@ export async function requestJson(url, options) {
   try {
     response = await fetch(url, { ...requestOptions, method, headers, credentials: 'same-origin' });
   } catch (_error) {
-    throw Object.assign(new Error('Нет связи с сервером. Проверьте подключение.'), { status: 0, data: {} });
+    throw Object.assign(new Error('Cannot reach the server. Check your connection.'), { status: 0, data: {} });
   }
 
   let data = null;
@@ -51,7 +51,7 @@ export async function requestJson(url, options) {
     if (data && data.code === 'not_authenticated') {
       redirectToLogin();
     }
-    const message = data && data.detail ? data.detail : `Ошибка запроса (${response.status}).`;
+    const message = data && data.detail ? data.detail : `Request failed (${response.status}).`;
     throw Object.assign(new Error(message), { status: response.status, data: data || {} });
   }
   return data;

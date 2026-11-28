@@ -95,8 +95,8 @@ def get_bot_username() -> str | None:
 
 # First line of the code message for every code purpose.
 CODE_TITLES = {
-    "login": "Код для входа в PULSEHR",
-    "telegram": "Код подтверждения Telegram в PULSEHR",
+    "login": "Your PULSEHR sign-in code",
+    "telegram": "Your PULSEHR Telegram verification code",
 }
 
 
@@ -128,11 +128,11 @@ def send_markdown(chat_id: int, text: str, *, button: tuple[str, str] | None = N
 # Send a one-time code hidden under a spoiler until it is tapped.
 def send_code(chat_id: int, code: str, purpose: str, ttl_minutes: int, *, account: str = "") -> bool:
     title = CODE_TITLES.get(purpose, CODE_TITLES["login"])
-    account_part = f" для аккаунта {mbold('@' + account)}" if account else ""
-    hint = "Введите его в профиле PULSEHR. " if purpose == "telegram" else ""
+    account_part = f" for {mbold('@' + account)}" if account else ""
+    hint = "Enter it in your PULSEHR profile. " if purpose == "telegram" else ""
     text = (
         f"{escape_markdown(title)}{account_part}: {mspoiler(code)}\n"
-        f"{escape_markdown(f'{hint}Код действует {ttl_minutes} минут. Никому его не сообщайте.')}"
+        f"{escape_markdown(f'{hint}This code expires in {ttl_minutes} minutes. Do not share it.')}"
     )
     return send_markdown(chat_id, text)
 
@@ -140,7 +140,7 @@ def send_code(chat_id: int, code: str, purpose: str, ttl_minutes: int, *, accoun
 # Send a survey invitation. A public https link becomes a button; a local link stays in the text,
 # because Telegram rejects such links in buttons.
 def send_survey_invitation(chat_id: int, survey_title: str, link: str) -> bool:
-    text = f"Новый опрос: {mbold(survey_title)}\n{escape_markdown('Ответ займёт несколько минут.')}"
+    text = f"New survey: {mbold(survey_title)}\n{escape_markdown('It takes just a few minutes.')}"
     if can_use_link_button(link):
-        return send_markdown(chat_id, text, button=("Пройти опрос", link))
+        return send_markdown(chat_id, text, button=("Take the survey", link))
     return send_markdown(chat_id, f"{text}\n{escape_markdown(link)}")

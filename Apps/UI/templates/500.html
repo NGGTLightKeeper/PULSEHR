@@ -1,10 +1,10 @@
 {% extends "ui/auth_base.html" %}
 {% comment %} Copyright NGGT.LightKeeper. All Rights Reserved. {% endcomment %}
 
-{% block title %}Ошибка сервера{% endblock %}
+{% block title %}Server error{% endblock %}
 
 {% block auth_content %}
-    <h1>Что-то пошло не так</h1>
-    <p class="muted">Ошибка уже записана в журнал сервера. Попробуйте обновить страницу чуть позже.</p>
-    <a class="btn btn-primary" href="/">На главную</a>
+    <h1>Something went wrong</h1>
+    <p class="muted">The error has been logged. Try refreshing the page in a moment.</p>
+    <a class="btn btn-primary" href="/">Back to home</a>
 {% endblock %}

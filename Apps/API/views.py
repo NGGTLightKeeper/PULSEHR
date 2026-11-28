@@ -80,7 +80,7 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response | Non
 
 
 class IsHR(BasePermission):
-    message = "Раздел доступен только HR."
+    message = "This section is available to HR only."
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         return bool(request.user and request.user.is_authenticated and request.user.is_hr)
@@ -382,10 +382,10 @@ class HrDepartmentsView(HrView):
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data.get("name", "").strip()
         if not name:
-            raise ValidationError({"name": ["Укажите название."]})
+            raise ValidationError({"name": ["Enter a name."]})
         parent = _department_or_none(serializer.validated_data.get("parent_id"))
         if Department.objects.filter(parent=parent, name__iexact=name).exists():
-            raise ValidationError({"name": ["Такое подразделение уже есть."]})
+            raise ValidationError({"name": ["A department with this name already exists."]})
         department = Department.objects.create(name=name, parent=parent)
         return Response({"id": department.id, "name": department.name, "parent_id": department.parent_id}, status=201)
 
@@ -396,7 +396,7 @@ def _department_or_none(department_id: int | None) -> Department | None:
         return None
     department = Department.objects.filter(pk=department_id).first()
     if department is None:
-        raise ValidationError({"parent_id": ["Подразделение не найдено."]})
+        raise ValidationError({"parent_id": ["Department not found."]})
     return department
 
 
@@ -408,12 +408,12 @@ class HrDepartmentDetailView(HrView):
         data = serializer.validated_data
         if "name" in data:
             if not data["name"].strip():
-                raise ValidationError({"name": ["Укажите название."]})
+                raise ValidationError({"name": ["Enter a name."]})
             department.name = data["name"].strip()
         if "parent_id" in data:
             parent = _department_or_none(data["parent_id"])
             if parent is not None and parent.id in department.subtree_ids():
-                raise ValidationError({"parent_id": ["Подразделение нельзя вложить в само себя."]})
+                raise ValidationError({"parent_id": ["A department cannot be its own parent or a child of one of its subdepartments."]})
             department.parent = parent
         department.save()
         return Response({"id": department.id, "name": department.name, "parent_id": department.parent_id})
@@ -423,7 +423,7 @@ class HrDepartmentDetailView(HrView):
         try:
             department.delete()
         except ProtectedError:
-            raise ValidationError(["Сначала удалите или перенесите вложенные подразделения."]) from None
+            raise ValidationError(["Delete or move the subdepartments first."]) from None
         return Response(status=204)
 
 
@@ -447,7 +447,7 @@ class HrEmployeeDetailView(HrView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         if employee.pk == request.user.pk and (data.get("role") == UserRole.EMPLOYEE or data.get("is_active") is False):
-            raise ValidationError(["Нельзя снять роль HR или заблокировать самого себя."])
+            raise ValidationError(["You cannot remove your own HR access or deactivate your account."])
 
         if "role" in data:
             employee.role = data["role"]
@@ -501,7 +501,7 @@ class HrFeedbackDetailView(HrView):
         data = serializer.validated_data
         if "reply" in data:
             if feedback.is_anonymous and data["reply"].strip():
-                raise ValidationError({"reply": ["Ответ на анонимное обращение никто не увидит."]})
+                raise ValidationError({"reply": ["You cannot reply to anonymous feedback."]})
             feedback.reply = data["reply"].strip()
             feedback.replied_at = timezone.now() if feedback.reply else None
         if "status" in data:

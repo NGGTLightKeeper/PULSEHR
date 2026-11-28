@@ -28,10 +28,10 @@ $(function initSurveysPage() {
       : `<div class="small">${survey.completed} / ${survey.invited} · ${percent(rate)}</div>
          <div class="progress" style="width:120px;margin-top:4px"><div class="progress-bar" style="width:${rate || 0}%"></div></div>`;
     const dates = survey.status === 'draft'
-      ? `создан ${formatDate(survey.created_at)}`
+      ? `Created ${formatDate(survey.created_at)}`
       : `${formatDate(survey.starts_at || survey.published_at)}${survey.ends_at ? ` — ${formatDate(survey.ends_at)}` : ''}`;
     const remove = survey.status === 'draft'
-      ? `<button type="button" class="btn btn-ghost btn-sm" data-delete="${survey.id}">Удалить</button>`
+      ? `<button type="button" class="btn btn-ghost btn-sm" data-delete="${survey.id}">Delete</button>`
       : '';
 
     return `
@@ -42,9 +42,9 @@ $(function initSurveysPage() {
         <td>${progress}</td>
         <td class="small muted nowrap">${dates}</td>
         <td class="nowrap">
-          ${survey.status !== 'draft' ? `<a class="btn btn-ghost btn-sm" href="/hr/surveys/${survey.id}/">Результаты</a>` : ''}
-          <a class="btn btn-ghost btn-sm" href="/hr/surveys/${survey.id}/edit/">${survey.status === 'draft' ? 'Изменить' : 'Настройки'}</a>
-          <button type="button" class="btn btn-ghost btn-sm" data-copy="${survey.id}">Копия</button>
+          ${survey.status !== 'draft' ? `<a class="btn btn-ghost btn-sm" href="/hr/surveys/${survey.id}/">Results</a>` : ''}
+          <a class="btn btn-ghost btn-sm" href="/hr/surveys/${survey.id}/edit/">${survey.status === 'draft' ? 'Edit' : 'Settings'}</a>
+          <button type="button" class="btn btn-ghost btn-sm" data-copy="${survey.id}">Duplicate</button>
           ${remove}
         </td>
       </tr>`;
@@ -56,10 +56,10 @@ $(function initSurveysPage() {
     });
     $('#surveysTable').html(items.length
       ? `<table class="table">
-           <thead><tr><th>Опрос</th><th>Статус</th><th>Прошли</th><th>Даты</th><th></th></tr></thead>
+           <thead><tr><th>Survey</th><th>Status</th><th>Completed</th><th>Dates</th><th></th></tr></thead>
            <tbody>${items.map(surveyRow).join('')}</tbody>
          </table>`
-      : '<div class="empty">Опросов нет. Создайте новый или начните с шаблона eNPS.</div>');
+      : '<div class="empty">No surveys yet. Create one or start with the eNPS template.</div>');
   }
 
   async function load() {
@@ -84,7 +84,7 @@ $(function initSurveysPage() {
   }
 
   $('#createBtn').on('click', function onCreate() {
-    create($(this), { title: 'Новый опрос' });
+    create($(this), { title: 'New survey' });
   });
 
   $('#templateBtn').on('click', function onTemplate() {
@@ -110,9 +110,9 @@ $(function initSurveysPage() {
   $('#surveysTable').on('click', '[data-delete]', async function onDelete() {
     const id = $(this).data('delete');
     const confirmed = await confirmDialog({
-      title: 'Удалить черновик?',
-      message: 'Черновик и его вопросы будут удалены без возможности восстановления.',
-      confirmText: 'Удалить',
+      title: 'Delete this draft?',
+      message: 'The draft and all its questions will be permanently deleted.',
+      confirmText: 'Delete',
       danger: true
     });
     if (!confirmed) {
@@ -120,7 +120,7 @@ $(function initSurveysPage() {
     }
     try {
       await deleteJson(`/api/v1/hr/surveys/${id}/`);
-      toast('Черновик удалён.');
+      toast('Draft deleted.');
       load();
     } catch (error) {
       toastError(error);

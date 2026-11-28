@@ -23,8 +23,8 @@ $(function initDashboardPage() {
   // Show a value against its target.
   function targetNote(rate, target, details) {
     const reached = rate !== null && rate >= target;
-    const mark = rate === null ? '' : reached ? '<span class="target-note kpi-good">цель достигнута</span>' : '<span class="target-note kpi-bad">ниже цели</span>';
-    return `${details} · цель ≥ ${target}% ${mark}`;
+    const mark = rate === null ? '' : reached ? '<span class="target-note kpi-good">Target met</span>' : '<span class="target-note kpi-bad">Below target</span>';
+    return `${details} · target ≥ ${target}% ${mark}`;
   }
 
   function renderKpis(data) {
@@ -35,22 +35,22 @@ $(function initDashboardPage() {
       kpiTile(
         'eNPS',
         enps ? (enps.score > 0 ? `+${enps.score}` : enps.score) : '—',
-        enps ? `${escHtml(enps.title)} · ${enps.responses} отв.` : 'Нет опросов с eNPS'
+        enps ? `${escHtml(enps.title)} · Responses: ${enps.responses}` : 'No eNPS surveys yet'
       ),
       kpiTile(
-        'Отклик на опросы',
+        'Survey response rate',
         percent(data.participation.rate),
-        `${data.participation.completed} из ${data.participation.invited} приглашённых`
+        `${data.participation.completed} of ${data.participation.invited} invited`
       ),
       kpiTile(
-        'Ответ ≤ 24 ч после push',
+        'Completion within 24 hours of a push',
         percent(pushResponse.rate),
-        targetNote(pushResponse.rate, PUSH_RESPONSE_TARGET, `${pushResponse.responded} из ${pushResponse.notified}`)
+        targetNote(pushResponse.rate, PUSH_RESPONSE_TARGET, `${pushResponse.responded} of ${pushResponse.notified}`)
       ),
       kpiTile(
-        'Сотрудники с Web Push',
+        'Employees with Web Push',
         percent(coverage.rate),
-        targetNote(coverage.rate, PUSH_COVERAGE_TARGET, `${coverage.with_push} из ${coverage.users}`)
+        targetNote(coverage.rate, PUSH_COVERAGE_TARGET, `${coverage.with_push} of ${coverage.users}`)
       )
     ].join(''));
   }
@@ -142,9 +142,9 @@ $(function initDashboardPage() {
           return item.label;
         }),
         datasets: [
-          { label: 'Отправлено', data: channels.map((item) => item.sent), backgroundColor: themeColor('--c-neutral'), borderRadius: 2 },
-          { label: 'Открыли', data: channels.map((item) => item.clicked), backgroundColor: themeColor('--c-info'), borderRadius: 2 },
-          { label: 'Прошли опрос', data: channels.map((item) => item.completed), backgroundColor: themeColor('--c-accent'), borderRadius: 2 }
+          { label: 'Sent', data: channels.map((item) => item.sent), backgroundColor: themeColor('--c-neutral'), borderRadius: 2 },
+          { label: 'Opened', data: channels.map((item) => item.clicked), backgroundColor: themeColor('--c-info'), borderRadius: 2 },
+          { label: 'Completed', data: channels.map((item) => item.completed), backgroundColor: themeColor('--c-accent'), borderRadius: 2 }
         ]
       },
       options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
@@ -161,10 +161,10 @@ $(function initDashboardPage() {
               <span class="muted small">${item.completed} / ${item.invited} · ${percent(item.rate)}</span>
             </div>
             <div class="progress" style="margin-top:8px"><div class="progress-bar" style="width:${item.rate || 0}%"></div></div>
-            ${item.ends_at ? `<div class="muted small" style="margin-top:6px">до ${formatDate(item.ends_at)}</div>` : ''}
+            ${item.ends_at ? `<div class="muted small" style="margin-top:6px">due ${formatDate(item.ends_at)}</div>` : ''}
           </div>`;
       }).join('')
-      : '<div class="empty">Идущих опросов нет.</div>');
+      : '<div class="empty">No active surveys.</div>');
   }
 
   async function load() {

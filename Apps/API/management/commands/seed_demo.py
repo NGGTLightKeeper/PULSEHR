@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import random
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -27,6 +28,7 @@ from Apps.API.models import (
     NotificationAttempt,
     NotificationDispatch,
     PushSubscription,
+    Question,
     QuestionKind,
     Survey,
     SurveyMode,
@@ -38,50 +40,47 @@ from Apps.API.models import (
 )
 
 DEMO_DOMAIN = "demo.pulsehr.local"
+DEMO_HR = "hr_demo"
+DEMO_HR_PHONE = "+12025550100"
+DEMO_HR_COLLEAGUE = "m.bennett"
+DEMO_EMPLOYEE = "a.parker"
 
 
 # Company
 
 # Divisions with their departments: (name, headcount, mood). The mood shifts the scores of the
-# department; Дирекция and Юридический отдел stay below the anonymity threshold on purpose.
+# department. Executive Office and Legal stay below the anonymity threshold on purpose.
 DEPARTMENTS = {
-    "Управление": [("Дирекция", 4, 1.0), ("HR", 7, 0.8), ("Финансы", 9, 0.2), ("Юридический отдел", 3, 0.5)],
-    "Производство": [("Цех № 1", 28, -0.5), ("Цех № 2", 24, -1.4), ("Контроль качества", 10, 0.0), ("Склад и логистика", 18, -0.8)],
-    "Продажи": [("Корпоративные продажи", 14, 0.4), ("Региональные продажи", 12, -0.3), ("Маркетинг", 8, 0.4)],
-    "ИТ": [("Разработка", 16, 1.2), ("Инфраструктура", 8, 0.3), ("Поддержка пользователей", 9, -0.2)],
+    "Corporate": [("Executive Office", 4, 1.0), ("HR", 7, 0.8), ("Finance", 9, 0.2), ("Legal", 3, 0.5)],
+    "Manufacturing": [
+        ("Production Line 1", 28, -0.5), ("Production Line 2", 24, -1.4),
+        ("Quality Assurance", 10, 0.0), ("Warehouse and Logistics", 18, -0.8),
+    ],
+    "Sales": [("Enterprise Sales", 14, 0.4), ("Regional Sales", 12, -0.3), ("Marketing", 8, 0.4)],
+    "IT": [("Engineering", 16, 1.2), ("Infrastructure", 8, 0.3), ("IT Support", 9, -0.2)],
 }
 
-# Accounts with known logins for the demo: (department, first name, last name, username, e-mail, role).
+# Accounts with known logins for the demo: (department, first name, last name, username, email, role).
 FIXED_PEOPLE = [
-    ("HR", "Елена", "Волкова", "hr_demo", f"hr@{DEMO_DOMAIN}", UserRole.HR),
-    ("HR", "Марина", "Орлова", "m.orlova", f"m.orlova@{DEMO_DOMAIN}", UserRole.HR),
-    ("Поддержка пользователей", "Анна", "Смирнова", "a.smirnova", f"a.smirnova@{DEMO_DOMAIN}", UserRole.EMPLOYEE),
+    ("HR", "Eleanor", "Reed", DEMO_HR, f"hr@{DEMO_DOMAIN}", UserRole.HR),
+    ("HR", "Morgan", "Bennett", DEMO_HR_COLLEAGUE, f"{DEMO_HR_COLLEAGUE}@{DEMO_DOMAIN}", UserRole.HR),
+    ("IT Support", "Alex", "Parker", DEMO_EMPLOYEE, f"{DEMO_EMPLOYEE}@{DEMO_DOMAIN}", UserRole.EMPLOYEE),
 ]
 
-MALE_NAMES = [
-    "Александр", "Дмитрий", "Максим", "Сергей", "Андрей", "Алексей", "Артём", "Илья", "Кирилл", "Михаил", "Никита",
-    "Роман", "Егор", "Иван", "Павел", "Евгений", "Владимир", "Константин", "Олег", "Денис", "Николай", "Антон", "Игорь",
+FIRST_NAMES = [
+    "Aaliyah", "Adrian", "Amelia", "Avery", "Bailey", "Cameron", "Casey", "Chloe", "Dylan", "Elijah", "Ellis",
+    "Ethan", "Evelyn", "Finley", "Grace", "Harper", "Henry", "Isabel", "Jamal", "Jordan", "Kai", "Leah",
+    "Liam", "Logan", "Maya", "Miles", "Naomi", "Noah", "Olivia", "Owen", "Peyton", "Quinn", "Riley", "Rowan",
+    "Samira", "Sofia", "Taylor", "Tessa", "William", "Zoe",
 ]
-FEMALE_NAMES = [
-    "Анна", "Мария", "Елена", "Ольга", "Наталья", "Екатерина", "Татьяна", "Ирина", "Светлана", "Юлия", "Дарья",
-    "Алина", "Ксения", "Виктория", "Полина", "Марина", "Людмила", "Вера",
+LAST_NAMES = [
+    "Adams", "Ali", "Anderson", "Baker", "Banks", "Bell", "Brooks", "Campbell", "Carter", "Chen", "Clark",
+    "Cohen", "Collins", "Cooper", "Cruz", "Davis", "Diaz", "Edwards", "Evans", "Flores", "Foster", "Garcia",
+    "Gray", "Green", "Harris", "Hayes", "Hill", "Howard", "Hughes", "Jackson", "Khan", "Kim", "King", "Lewis",
+    "Martin", "Miller", "Mitchell", "Moore", "Nguyen", "Ortiz", "Patel", "Perez", "Price", "Ramirez", "Reed",
+    "Rivera", "Robinson", "Ross", "Sanders", "Scott", "Shah", "Singh", "Stewart", "Sullivan", "Thomas", "Turner",
+    "Walker", "Ward", "Watson", "Williams", "Wilson", "Wright", "Young",
 ]
-SURNAMES = [
-    "Иванов", "Смирнов", "Кузнецов", "Попов", "Васильев", "Петров", "Соколов", "Михайлов", "Новиков", "Фёдоров",
-    "Морозов", "Волков", "Алексеев", "Лебедев", "Семёнов", "Егоров", "Павлов", "Козлов", "Степанов", "Николаев",
-    "Орлов", "Андреев", "Макаров", "Никитин", "Захаров", "Зайцев", "Соловьёв", "Борисов", "Яковлев", "Григорьев",
-    "Романов", "Воробьёв", "Сергеев", "Кузьмин", "Фролов", "Александров", "Дмитриев", "Королёв", "Гусев", "Киселёв",
-    "Ильин", "Максимов", "Поляков", "Сорокин", "Виноградов", "Ковалёв", "Белов", "Медведев", "Антонов", "Тарасов",
-    "Жуков", "Баранов", "Филиппов", "Комаров", "Давыдов", "Беляев", "Герасимов", "Богданов", "Осипов", "Сидоров",
-    "Матвеев", "Титов", "Марков", "Миронов", "Крылов", "Куликов", "Карпов", "Власов", "Мельников", "Денисов",
-    "Покровский", "Никольский", "Тихонов", "Казаков", "Данилов", "Савельев", "Фомин", "Чернов", "Щербаков", "Калинин",
-]
-
-TRANSLIT = dict(zip(
-    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
-    ["a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f",
-     "kh", "ts", "ch", "sh", "sch", "", "y", "", "e", "yu", "ya"],
-))
 
 # Browsers of the demo push subscriptions.
 USER_AGENTS = [
@@ -93,7 +92,10 @@ USER_AGENTS = [
 
 # Surveys
 
-MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"]
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
 
 # Company mood and the completion rate of the monthly eNPS surveys, oldest first: a dip in the
 # second month, then a steady rise.
@@ -103,87 +105,87 @@ WEEKLY_STRUCTURE = [
     {
         "key": "load",
         "kind": "scale",
-        "text": "Как вы оцениваете свою нагрузку на этой неделе?",
+        "text": "How was your workload this week?",
         "scale_min": 1,
         "scale_max": 5,
-        "min_label": "Очень низкая",
-        "max_label": "Чрезмерная",
+        "min_label": "Very light",
+        "max_label": "Too heavy",
         "rules": [{"operator": "range", "min": 4, "max": 5, "target": "reasons"}],
     },
     {
         "key": "mood",
         "kind": "single",
-        "text": "С каким настроением вы заканчиваете неделю?",
-        "options": [{"key": "good", "text": "Отличное"}, {"key": "ok", "text": "Нормальное"}, {"key": "bad", "text": "Устал(а)"}],
+        "text": "How are you feeling at the end of the week?",
+        "options": [{"key": "good", "text": "Great"}, {"key": "ok", "text": "Fine"}, {"key": "bad", "text": "Drained"}],
         "rules": [{"operator": "always", "target": "easier"}],
     },
     {
         "key": "reasons",
         "kind": "multiple",
-        "text": "Что сильнее всего добавляет нагрузки?",
+        "text": "What adds the most to your workload?",
         "options": [
-            {"key": "people", "text": "Нехватка людей"},
-            {"key": "deadlines", "text": "Сжатые сроки"},
-            {"key": "meetings", "text": "Совещания"},
-            {"key": "tools", "text": "Неудобные инструменты"},
+            {"key": "people", "text": "Understaffing"},
+            {"key": "deadlines", "text": "Tight deadlines"},
+            {"key": "meetings", "text": "Meetings"},
+            {"key": "tools", "text": "Difficult tools"},
         ],
     },
-    {"key": "easier", "kind": "text", "text": "Что могло бы облегчить следующую неделю?", "is_required": False},
+    {"key": "easier", "kind": "text", "text": "What would make next week easier?", "is_required": False},
 ]
 
 PRODUCTION_STRUCTURE = [
     {
         "key": "place",
         "kind": "scale",
-        "text": "Как вы оцениваете условия на своём рабочем месте?",
+        "text": "How would you rate the conditions at your workstation?",
         "scale_min": 1,
         "scale_max": 5,
-        "min_label": "Очень плохо",
-        "max_label": "Отлично",
+        "min_label": "Very poor",
+        "max_label": "Excellent",
         "rules": [{"operator": "range", "min": 1, "max": 3, "target": "issues"}, {"operator": "always", "target": "safety"}],
     },
     {
         "key": "issues",
         "kind": "multiple",
-        "text": "Что мешает больше всего?",
+        "text": "What makes your work hardest?",
         "options": [
-            {"key": "heat", "text": "Жара или холод"},
-            {"key": "noise", "text": "Шум"},
-            {"key": "equipment", "text": "Устаревшее оборудование"},
-            {"key": "light", "text": "Освещение"},
-            {"key": "space", "text": "Тесные проходы и захламлённость"},
+            {"key": "heat", "text": "Temperature"},
+            {"key": "noise", "text": "Noise"},
+            {"key": "equipment", "text": "Outdated equipment"},
+            {"key": "light", "text": "Poor lighting"},
+            {"key": "space", "text": "Crowded aisles and clutter"},
         ],
     },
     {
         "key": "safety",
         "kind": "single",
-        "text": "Хватает ли средств индивидуальной защиты?",
-        "options": [{"key": "always", "text": "Всегда хватает"}, {"key": "usually", "text": "Обычно хватает"}, {"key": "lack", "text": "Часто не хватает"}],
+        "text": "Do you have enough personal protective equipment?",
+        "options": [{"key": "always", "text": "Always"}, {"key": "usually", "text": "Usually"}, {"key": "lack", "text": "Often not enough"}],
     },
-    {"key": "first", "kind": "text", "text": "Что улучшить на участке в первую очередь?", "is_required": False},
+    {"key": "first", "kind": "text", "text": "What should we improve first on the floor?", "is_required": False},
 ]
 
 TRAINING_STRUCTURE = [
     {
         "key": "done",
         "kind": "single",
-        "text": "Вы прошли обучение по охране труда в этом году?",
-        "options": [{"key": "yes", "text": "Да, полностью"}, {"key": "part", "text": "Частично"}, {"key": "no", "text": "Ещё нет"}],
+        "text": "Have you completed this year's workplace safety training?",
+        "options": [{"key": "yes", "text": "Yes, in full"}, {"key": "part", "text": "Partially"}, {"key": "no", "text": "Not yet"}],
         "rules": [{"operator": "chosen", "option": "no", "target": "why"}],
     },
-    {"key": "useful", "kind": "scale", "text": "Насколько полезным было обучение?", "scale_min": 1, "scale_max": 5, "min_label": "Бесполезно", "max_label": "Очень полезно"},
+    {"key": "useful", "kind": "scale", "text": "How useful was the training?", "scale_min": 1, "scale_max": 5, "min_label": "Not useful", "max_label": "Very useful"},
     {
         "key": "comment",
         "kind": "text",
-        "text": "Что добавить в программу обучения?",
+        "text": "What should we add to the training?",
         "is_required": False,
         "rules": [{"operator": "always", "target": None}],
     },
     {
         "key": "why",
         "kind": "single",
-        "text": "Что помешало пройти обучение?",
-        "options": [{"key": "time", "text": "Не хватило времени"}, {"key": "dates", "text": "Не знал(а) о сроках"}, {"key": "schedule", "text": "Неудобное расписание"}],
+        "text": "What kept you from completing the training?",
+        "options": [{"key": "time", "text": "I did not have time"}, {"key": "dates", "text": "I did not know the deadline"}, {"key": "schedule", "text": "The schedule did not work for me"}],
     },
 ]
 
@@ -191,132 +193,132 @@ TOOLS_STRUCTURE = [
     {
         "key": "overall",
         "kind": "scale",
-        "text": "Насколько вам удобно работать с текущими инструментами?",
+        "text": "How easy is it to work with the tools you have today?",
         "scale_min": 1,
         "scale_max": 5,
-        "min_label": "Совсем неудобно",
-        "max_label": "Очень удобно",
+        "min_label": "Very difficult",
+        "max_label": "Very easy",
         "rules": [{"operator": "range", "min": 1, "max": 2, "target": "pain"}],
     },
     {
         "key": "laptop",
         "kind": "single",
-        "text": "Устраивает ли вас рабочий компьютер?",
-        "options": [{"key": "yes", "text": "Полностью"}, {"key": "mostly", "text": "В целом да"}, {"key": "no", "text": "Нет, нужна замена"}],
+        "text": "Are you satisfied with your work computer?",
+        "options": [{"key": "yes", "text": "Completely"}, {"key": "mostly", "text": "Mostly"}, {"key": "no", "text": "No, I need a replacement"}],
         "rules": [{"operator": "always", "target": "wish"}],
     },
     {
         "key": "pain",
         "kind": "multiple",
-        "text": "Что неудобнее всего?",
+        "text": "Which tools cause the most friction?",
         "options": [
-            {"key": "vpn", "text": "Медленный VPN"},
-            {"key": "access", "text": "Доступы и согласования"},
-            {"key": "tracker", "text": "Таск-трекер"},
-            {"key": "mail", "text": "Почта и календарь"},
+            {"key": "vpn", "text": "Slow VPN"},
+            {"key": "access", "text": "Access and approvals"},
+            {"key": "tracker", "text": "Task tracker"},
+            {"key": "mail", "text": "Email and calendar"},
         ],
     },
-    {"key": "wish", "kind": "text", "text": "Какого инструмента вам не хватает?", "is_required": False},
+    {"key": "wish", "kind": "text", "text": "What tool are you missing?", "is_required": False},
 ]
 
 ONBOARDING_STRUCTURE = [
-    {"key": "clear", "kind": "scale", "text": "Насколько понятными были первые две недели работы?", "scale_min": 1, "scale_max": 5},
+    {"key": "clear", "kind": "scale", "text": "How clear was your onboarding during the first two weeks?", "scale_min": 1, "scale_max": 5},
     {
         "key": "mentor",
         "kind": "single",
-        "text": "Был ли у вас наставник?",
-        "options": [{"key": "yes", "text": "Да"}, {"key": "no", "text": "Нет"}],
+        "text": "Were you assigned a mentor?",
+        "options": [{"key": "yes", "text": "Yes"}, {"key": "no", "text": "No"}],
         "rules": [{"operator": "chosen", "option": "no", "target": "advice"}],
     },
-    {"key": "mentor_rate", "kind": "scale", "text": "Насколько наставник помог вам освоиться?", "scale_min": 1, "scale_max": 5},
-    {"key": "advice", "kind": "text", "text": "Что улучшить в адаптации новичков?", "is_required": False},
+    {"key": "mentor_rate", "kind": "scale", "text": "How helpful was your mentor while you were settling in?", "scale_min": 1, "scale_max": 5},
+    {"key": "advice", "kind": "text", "text": "How could we improve onboarding for new hires?", "is_required": False},
 ]
 
 PARTY_STRUCTURE = [
     {
         "key": "format",
         "kind": "multiple",
-        "text": "Какой формат новогоднего праздника вам интереснее?",
+        "text": "Which format would you prefer for the year-end event?",
         "options": [
-            {"key": "dinner", "text": "Ужин в ресторане"},
-            {"key": "quest", "text": "Квест или активная игра"},
-            {"key": "family", "text": "Праздник для семей с детьми"},
-            {"key": "office", "text": "Вечер в офисе"},
+            {"key": "dinner", "text": "Dinner at a restaurant"},
+            {"key": "quest", "text": "Escape room or team game"},
+            {"key": "family", "text": "Family-friendly event"},
+            {"key": "office", "text": "Evening at the office"},
         ],
     },
-    {"key": "wish", "kind": "text", "text": "Ваши пожелания к празднику", "is_required": False},
+    {"key": "event_wish", "kind": "text", "text": "What would you like us to include?", "is_required": False},
 ]
 
 # Scales where a high value is the bad answer.
-REVERSED_SCALES = {"Как вы оцениваете свою нагрузку на этой неделе?"}
+REVERSED_SCALES = {"load"}
 
-# Free-form answers by question text.
+# Free-form answers by question key.
 TEXT_ANSWERS = {
-    "Что нам стоит изменить в первую очередь?": [
-        "Пересмотреть график смен: о переносах узнаём в последний день.",
-        "Индексировать зарплату, последний раз пересматривали два года назад.",
-        "Починить вентиляцию в цехе, летом работать очень тяжело.",
-        "Меньше бумажной отчётности, половину форм никто не читает.",
-        "Объяснять решения руководства, а не ставить перед фактом.",
-        "Закупить нормальный инструмент, старый постоянно ломается.",
-        "Не перебрасывать людей между участками без предупреждения.",
-        "Убрать переработки в конце месяца или оплачивать их.",
-        "Сделать комнату отдыха и горячее питание для второй смены.",
-        "Понятные критерии премии: сейчас непонятно, за что её снимают.",
-        "Нанять людей в отдел, нас трое на пять ставок.",
-        "Чаще говорить с сотрудниками, а не только через приказы.",
+    "improve": [
+        "Publish shift changes earlier. We often hear about them the day before.",
+        "Review pay against the cost of living. It has been two years since the last review.",
+        "Fix ventilation on the production floor. Summer shifts are hard to get through.",
+        "Cut down on paperwork. Nobody reads half the forms.",
+        "Explain decisions before rolling them out.",
+        "Replace the hand tools that keep breaking.",
+        "Give staff some notice before moving them to another line.",
+        "Reduce month-end overtime or pay for the extra hours.",
+        "Add a break room and a hot meal option for the evening shift.",
+        "Make bonus criteria clear. People do not know why payouts change.",
+        "Fill the two open roles on our five-person team.",
+        "Talk with staff more often so we can ask questions.",
     ],
-    "Что могло бы повысить вашу оценку?": [
-        "Понятный план карьерного роста.",
-        "Обучение за счёт компании: курсы, конференции.",
-        "Гибкий график хотя бы пару дней в неделю.",
-        "Регулярная обратная связь от руководителя, а не раз в год.",
-        "Дополнительный выходной за стаж.",
-        "ДМС, который распространяется на семью.",
-        "Меньше совещаний, больше времени на работу.",
-        "Современная техника на рабочих местах.",
-        "Компенсация спорта или питания.",
-        "Прозрачная система премий.",
+    "raise": [
+        "A clear path to a promotion.",
+        "Company-funded courses and conferences.",
+        "Flexible hours a couple of days a week.",
+        "Regular feedback from my manager throughout the year.",
+        "Extra paid time off for long-serving employees.",
+        "Health coverage that includes dependents.",
+        "Fewer meetings and more time for focused work.",
+        "Up-to-date equipment at our workstations.",
+        "A fitness or meal allowance.",
+        "A transparent bonus structure.",
     ],
-    "Что вам больше всего нравится в работе у нас?": [
-        "Сильная команда, всегда помогут.",
-        "Стабильность: зарплата вовремя, всё официально.",
-        "Интересные задачи и возможность расти внутри компании.",
-        "Руководитель слушает и защищает команду.",
-        "Хорошая атмосфера в отделе.",
-        "Можно предлагать идеи, и их действительно внедряют.",
-        "Удобный офис и нормальная техника.",
-        "Гибкий график и удалёнка, когда нужно.",
-        "Обучение и наставничество для новичков.",
-        "Чувство, что делаем полезное дело.",
+    "like": [
+        "The team always steps in when someone needs help.",
+        "Predictable hours and reliable pay.",
+        "Interesting projects and room to grow within the company.",
+        "My manager listens and advocates for the team.",
+        "People on my team get along well.",
+        "Leadership acts on suggestions from the floor.",
+        "A comfortable office and reliable equipment.",
+        "Flexible hours and the option to work from home when needed.",
+        "Thoughtful onboarding and mentoring for new hires.",
+        "It feels like our work makes a difference.",
     ],
-    "Что могло бы облегчить следующую неделю?": [
-        "Меньше срочных задач в пятницу вечером.",
-        "Закрыть вакансию в отделе.",
-        "Перенести планёрку на утро вторника.",
-        "Чётко расставить приоритеты по задачам.",
-        "Отменить хотя бы часть совещаний.",
+    "easier": [
+        "Fewer last-minute requests on Friday afternoon.",
+        "Fill the open role on our team.",
+        "Move the team meeting to Tuesday morning.",
+        "Tell us which tasks to prioritize.",
+        "Cancel the meetings we can handle by email.",
     ],
-    "Что улучшить на участке в первую очередь?": [
-        "Кондиционеры или хотя бы вентиляторы на участке сборки.",
-        "Заменить станок на третьей линии, простаивает через день.",
-        "Разобрать склад у входа в цех, проходы заставлены.",
-        "Выдавать перчатки и очки без очереди.",
-        "Поставить нормальное освещение над рабочими местами.",
-        "Сделать шумоизоляцию у компрессорной.",
+    "first": [
+        "Add cooling or at least fans near the assembly line.",
+        "Replace the machine on line three. It breaks down every other day.",
+        "Clear out the storage area and unblock the aisles.",
+        "Make gloves and safety glasses easier to collect.",
+        "Improve the lighting above the workstations.",
+        "Soundproof the compressor room.",
     ],
-    "Что добавить в программу обучения?": [
-        "Больше практики, меньше слайдов.",
-        "Разбор реальных случаев с нашего производства.",
-        "Сделать онлайн-версию для второй смены.",
-        "Отдельный блок по первой помощи.",
+    "comment": [
+        "More hands-on practice and fewer slides.",
+        "Discuss incidents that actually happened on our floor.",
+        "Make an online version available to the evening shift.",
+        "Add a separate section on first aid.",
     ],
-    "Какого инструмента вам не хватает?": [
-        "Общей базы знаний вместо переписки в чатах.",
-        "Нормального доступа к тестовым стендам.",
-        "Второго монитора.",
-        "Self-service для выдачи доступов.",
-        "Единой системы заявок вместо почты.",
+    "wish": [
+        "A shared knowledge base so answers are easier to find.",
+        "Reliable access to test environments.",
+        "A second monitor.",
+        "Self-service access requests.",
+        "One ticketing system instead of email.",
     ],
 }
 
@@ -332,29 +334,29 @@ REACTIONS = {
 
 # (days ago, category, text, anonymous, status, HR reply, sent by the demo employee).
 FEEDBACK = [
-    (118, FeedbackCategory.PROBLEM, "В раздевалке цеха № 2 третью неделю не работает горячая вода.", True, FeedbackStatus.CLOSED, "", False),
-    (104, FeedbackCategory.IDEA, "Предлагаю публиковать меню столовой на неделю вперёд.", False, FeedbackStatus.CLOSED, "Спасибо! Меню теперь выкладываем в общем чате по понедельникам.", False),
-    (96, FeedbackCategory.PROBLEM, "Ноутбуки в поддержке не тянут новую CRM, всё зависает.", False, FeedbackStatus.CLOSED, "Согласовали замену 6 ноутбуков, поставка в течение месяца.", True),
-    (88, FeedbackCategory.OTHER, "Хотелось бы корпоративных мероприятий, куда можно прийти с семьёй.", True, FeedbackStatus.CLOSED, "", False),
-    (81, FeedbackCategory.GRATITUDE, "Спасибо отделу кадров за быструю помощь с документами для ипотеки.", False, FeedbackStatus.CLOSED, "Рады помочь!", False),
-    (73, FeedbackCategory.PROBLEM, "Мастер смены повышает голос на сотрудников при всех.", True, FeedbackStatus.IN_PROGRESS, "", False),
-    (66, FeedbackCategory.IDEA, "Можно ли перенести планёрку с 8:30 на 9:30? Половина отдела едет из пригорода.", False, FeedbackStatus.CLOSED, "Со следующего месяца планёрка в 9:30.", False),
-    (59, FeedbackCategory.PROBLEM, "На складе не хватает погрузчиков, очередь на разгрузку по часу.", False, FeedbackStatus.IN_PROGRESS, "Передали запрос директору по логистике, ждём бюджет.", False),
-    (52, FeedbackCategory.OTHER, "Непонятно, как считается квартальная премия. Можно где-то посмотреть правила?", False, FeedbackStatus.CLOSED, "Положение о премировании выложили на портале в разделе «Документы».", False),
-    (45, FeedbackCategory.IDEA, "Сделайте, пожалуйста, курсы английского для желающих.", False, FeedbackStatus.IN_PROGRESS, "Собираем группу, напишем всем в декабре.", True),
-    (41, FeedbackCategory.GRATITUDE, "Спасибо ИТ за то, что за один вечер подняли упавшую почту.", True, FeedbackStatus.CLOSED, "", False),
-    (36, FeedbackCategory.PROBLEM, "В цехе № 1 летом было +34, вентиляторы не помогают.", True, FeedbackStatus.IN_PROGRESS, "", False),
-    (30, FeedbackCategory.IDEA, "Предлагаю ввести наставничество для новичков на производстве.", False, FeedbackStatus.CLOSED, "Запускаем программу наставников с января, спасибо за идею.", False),
-    (24, FeedbackCategory.OTHER, "Будет ли индексация зарплат в следующем году?", True, FeedbackStatus.NEW, "", False),
-    (19, FeedbackCategory.PROBLEM, "Пропуск на парковку оформляется две недели, это слишком долго.", False, FeedbackStatus.IN_PROGRESS, "Уточняем у службы безопасности, можно ли ускорить.", False),
-    (15, FeedbackCategory.GRATITUDE, "Спасибо руководителю отдела продаж за поддержку после тяжёлого квартала.", False, FeedbackStatus.CLOSED, "Передали ваши слова, спасибо!", False),
-    (12, FeedbackCategory.IDEA, "Повесить в столовой микроволновки, их всего две на всю смену.", True, FeedbackStatus.NEW, "", False),
-    (9, FeedbackCategory.PROBLEM, "Опять задержали аванс на два дня, без объяснений.", True, FeedbackStatus.NEW, "", False),
-    (7, FeedbackCategory.IDEA, "Добавьте в опросы вопрос про удалённую работу.", False, FeedbackStatus.NEW, "", False),
-    (5, FeedbackCategory.OTHER, "Где узнать график отпусков на следующий год?", False, FeedbackStatus.IN_PROGRESS, "График согласуем до 15 декабря, пришлём всем на почту.", False),
-    (3, FeedbackCategory.GRATITUDE, "Спасибо за новые кресла в отделе поддержки!", False, FeedbackStatus.NEW, "", True),
-    (2, FeedbackCategory.PROBLEM, "В переговорке на третьем этаже не работает проектор.", False, FeedbackStatus.NEW, "", False),
-    (1, FeedbackCategory.OTHER, "Нагрузка в конце года просто огромная, люди выгорают.", True, FeedbackStatus.NEW, "", False),
+    (118, FeedbackCategory.PROBLEM, "The locker room on line two has been without hot water for three weeks.", True, FeedbackStatus.CLOSED, "", False),
+    (104, FeedbackCategory.IDEA, "Could we publish the cafeteria menu a week ahead?", False, FeedbackStatus.CLOSED, "Thanks for the suggestion. The menu now goes up in the staff chat on Mondays.", False),
+    (96, FeedbackCategory.PROBLEM, "The support team's laptops keep freezing when we use the new CRM.", False, FeedbackStatus.CLOSED, "We approved six replacement laptops. They should arrive within a month.", True),
+    (88, FeedbackCategory.OTHER, "I'd like a company event that employees can bring their families to.", True, FeedbackStatus.CLOSED, "", False),
+    (81, FeedbackCategory.GRATITUDE, "Thanks to HR for turning around my employment verification letter so quickly.", False, FeedbackStatus.CLOSED, "Happy to help!", False),
+    (73, FeedbackCategory.PROBLEM, "A shift supervisor raises their voice at staff in front of the team.", True, FeedbackStatus.IN_PROGRESS, "", False),
+    (66, FeedbackCategory.IDEA, "Could we move our 8:30 standup to 9:30? Half the team commutes from outside the city.", False, FeedbackStatus.CLOSED, "We'll move it to 9:30 starting next month.", False),
+    (59, FeedbackCategory.PROBLEM, "The warehouse needs more forklifts. Trucks wait an hour to unload.", False, FeedbackStatus.IN_PROGRESS, "We sent the request to the logistics director and are waiting on a budget decision.", False),
+    (52, FeedbackCategory.OTHER, "Where can I find the rules for calculating quarterly bonuses?", False, FeedbackStatus.CLOSED, "The policy is now in the Documents section of the company portal.", False),
+    (45, FeedbackCategory.IDEA, "Could the company offer an optional public speaking workshop?", False, FeedbackStatus.IN_PROGRESS, "We're putting a group together and will share dates soon.", True),
+    (41, FeedbackCategory.GRATITUDE, "Thanks to IT for restoring email the same evening it went down.", True, FeedbackStatus.CLOSED, "", False),
+    (36, FeedbackCategory.PROBLEM, "It reached 93°F on line one this summer. The fans were not enough.", True, FeedbackStatus.IN_PROGRESS, "", False),
+    (30, FeedbackCategory.IDEA, "Could we pair new production staff with experienced colleagues?", False, FeedbackStatus.CLOSED, "The production mentoring program starts in January. Thanks for the idea.", False),
+    (24, FeedbackCategory.OTHER, "Will there be a cost-of-living pay adjustment next year?", True, FeedbackStatus.NEW, "", False),
+    (19, FeedbackCategory.PROBLEM, "It takes two weeks to get a parking permit. Can we shorten that?", False, FeedbackStatus.IN_PROGRESS, "We're asking Security whether it can speed up the process.", False),
+    (15, FeedbackCategory.GRATITUDE, "Thanks to the sales manager for backing us through a tough quarter.", False, FeedbackStatus.CLOSED, "We've passed along your note. Thank you.", False),
+    (12, FeedbackCategory.IDEA, "Could we add more microwaves? The whole shift shares two.", True, FeedbackStatus.NEW, "", False),
+    (9, FeedbackCategory.PROBLEM, "Our paycheck was two days late again, and nobody told us why.", True, FeedbackStatus.NEW, "", False),
+    (7, FeedbackCategory.IDEA, "Please add a question about remote work to a future survey.", False, FeedbackStatus.NEW, "", False),
+    (5, FeedbackCategory.OTHER, "Where can I see next year's holiday schedule?", False, FeedbackStatus.IN_PROGRESS, "We'll confirm it by December 15 and send it out by email.", False),
+    (3, FeedbackCategory.GRATITUDE, "Thanks for the new chairs for the support team!", False, FeedbackStatus.NEW, "", True),
+    (2, FeedbackCategory.PROBLEM, "The projector in the third-floor meeting room is broken.", False, FeedbackStatus.NEW, "", False),
+    (1, FeedbackCategory.OTHER, "The year-end workload is wearing everyone out.", True, FeedbackStatus.NEW, "", False),
 ]
 
 
@@ -409,7 +411,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Demo data created: {len(departments)} departments, {active} employees, "
             f"{counts[0]} surveys, {counts[1]} responses, {feedback} feedback messages.\n"
-            f"HR: hr_demo (hr@{DEMO_DOMAIN}) or m.orlova; employee: a.smirnova. "
+            f"HR: {DEMO_HR} (hr@{DEMO_DOMAIN}) or {DEMO_HR_COLLEAGUE}; employee: {DEMO_EMPLOYEE}. "
             "Without SMTP the sign-in codes are printed to the console."
         ))
 
@@ -428,17 +430,9 @@ class Command(BaseCommand):
                 departments[name] = (Department.objects.create(name=name, parent=parent), headcount, mood)
         return departments
 
-    def _translit(self, text: str) -> str:
-        return "".join(TRANSLIT.get(char, char) for char in text.lower())
-
-    # Return a random (first name, last name) in the right grammatical gender.
+    # Pick an English-language name for a demo employee.
     def _random_name(self) -> tuple[str, str]:
-        surname = self.rng.choice(SURNAMES)
-        if self.rng.random() < 0.45:
-            if surname.endswith("ский"):
-                return self.rng.choice(FEMALE_NAMES), surname[:-2] + "ая"
-            return self.rng.choice(FEMALE_NAMES), surname + "а"
-        return self.rng.choice(MALE_NAMES), surname
+        return self.rng.choice(FIRST_NAMES), self.rng.choice(LAST_NAMES)
 
     def _unique(self, base: str, used: set[str]) -> str:
         value, number = base, 1
@@ -455,7 +449,6 @@ class Command(BaseCommand):
         fixed_usernames = {item[3] for item in FIXED_PEOPLE}
         usernames = set(fixed_usernames)
         telegram_names: set[str] = set()
-        phones: set[str] = {"+79000000001"}
         people = []
 
         for name, (department, headcount, mood) in departments.items():
@@ -466,17 +459,20 @@ class Command(BaseCommand):
                     _, first, last, username, email, role = fixed[index]
                 else:
                     first, last = self._random_name()
-                    username = self._unique(f"{self._translit(first)[0]}.{self._translit(last)}", usernames)
+                    username = self._unique(f"{first[0].lower()}.{last.lower()}", usernames)
                     email, role = f"{username}@{DEMO_DOMAIN}", UserRole.EMPLOYEE
 
                 newcomer = not is_fixed and rng.random() < 0.07
                 joined = self._days_ago(rng.uniform(10, 75) if newcomer else rng.uniform(200, 2200), hour=9)
-                phone = "+79000000001" if username == "hr_demo" else self._unique(f"+79{rng.randint(10**8, 10**9 - 1)}", phones)
+                # Use fictional numbers for the demo directory.
+                phone_index = len(people) + 1
+                area_code = (202, 212)[phone_index // 100]
+                phone = DEMO_HR_PHONE if username == DEMO_HR else f"+1{area_code}55501{phone_index % 100:02d}"
                 user = User(
                     email=email,
                     username=username,
                     phone=phone,
-                    phone_verified=username == "hr_demo" or rng.random() < 0.2,
+                    phone_verified=username == DEMO_HR or rng.random() < 0.2,
                     department=department,
                     role=role,
                     date_joined=joined,
@@ -485,16 +481,16 @@ class Command(BaseCommand):
                 person = Person(user=user, mood=mood + rng.gauss(0, 0.7))
 
                 # The demo employee starts without Telegram and push, so both can be connected live.
-                if username != "a.smirnova":
+                if username != DEMO_EMPLOYEE:
                     channel_roll = rng.random()
                     if channel_roll < 0.35:
-                        user.telegram_username = self._unique(f"{self._translit(first)}_{self._translit(last)}", telegram_names)
+                        user.telegram_username = self._unique(f"{first.lower()}_{last.lower()}", telegram_names)
                         # Negative ids never match a real private chat.
                         user.telegram_chat_id = -(1000 + len(people))
                         person.telegram_since = max(joined + timedelta(days=1), self._days_ago(rng.uniform(5, 300)))
                         user.telegram_verified_at = person.telegram_since
                     elif channel_roll < 0.43:
-                        user.telegram_username = self._unique(f"{self._translit(first)}{rng.randint(10, 99)}", telegram_names)
+                        user.telegram_username = self._unique(f"{first.lower()}{rng.randint(10, 99)}", telegram_names)
                     if rng.random() < 0.66:
                         person.push_since = max(joined + timedelta(days=1), self._days_ago(220 * rng.random() ** 1.4))
                 people.append(person)
@@ -559,9 +555,9 @@ class Command(BaseCommand):
 
     # Create every demo survey; return the number of surveys and of responses.
     def _create_surveys(self, people: list[Person], departments: dict[str, tuple[Department, int, float]]) -> tuple[int, int]:
-        hr = next(person.user for person in people if person.user.username == "hr_demo")
-        hr2 = next(person.user for person in people if person.user.username == "m.orlova")
-        demo = next(person.user.id for person in people if person.user.username == "a.smirnova")
+        hr = next(person.user for person in people if person.user.username == DEMO_HR)
+        hr2 = next(person.user for person in people if person.user.username == DEMO_HR_COLLEAGUE)
+        demo = next(person.user.id for person in people if person.user.username == DEMO_EMPLOYEE)
         division = {department.parent.name: department.parent for department, _, _ in departments.values()}
         title, description, enps = surveys.TEMPLATES["enps"]
         created = []
@@ -578,53 +574,57 @@ class Command(BaseCommand):
                 status=SurveyStatus.CLOSED,
                 published=published,
             )
-            responses += self._run(survey, people, completion, mood, done={demo})
+            responses += self._run(survey, enps, people, completion, mood, done={demo})
             created.append(survey)
 
         # Surveys of one division, anonymous and identified.
         production = self._survey(
             hr2,
-            "Условия труда на производстве",
+            "Working Conditions on the Production Floor",
             PRODUCTION_STRUCTURE,
-            description="Опрос для цехов, склада и контроля качества: что мешает работать.",
+            description="A survey for manufacturing, warehouse, and quality teams about obstacles at work.",
             status=SurveyStatus.CLOSED,
-            audience=[division["Производство"]],
+            audience=[division["Manufacturing"]],
             published=self._days_ago(66),
             days=10,
         )
         training = self._survey(
             hr2,
-            "Обучение по охране труда",
+            "Workplace Safety Training",
             TRAINING_STRUCTURE,
-            description="Ответы с указанием имени: по ним HR назначит повторное обучение.",
+            description="HR uses identified responses to arrange follow-up training.",
             mode=SurveyMode.IDENTIFIED,
             status=SurveyStatus.CLOSED,
             published=self._days_ago(38),
         )
-        responses += self._run(production, people, 0.68, -0.3, departments=production.audience_departments.all())
-        responses += self._run(training, people, 0.74, 0.2, done={demo})
+        responses += self._run(
+            production, PRODUCTION_STRUCTURE, people, 0.68, -0.3, departments=production.audience_departments.all()
+        )
+        responses += self._run(training, TRAINING_STRUCTURE, people, 0.74, 0.2, done={demo})
 
         # Running surveys: the demo employee still has both of them to take.
         weekly = self._survey(
             hr,
-            "Пульс недели: нагрузка и самочувствие",
+            "Weekly Pulse: Workload and Wellbeing",
             WEEKLY_STRUCTURE,
-            description="Четыре коротких вопроса о прошедшей неделе.",
+            description="Four short questions about the past week.",
             status=SurveyStatus.ACTIVE,
             published=self._days_ago(2),
         )
         tools = self._survey(
             hr2,
-            "Удобство рабочих инструментов",
+            "Workplace Tools and IT Support",
             TOOLS_STRUCTURE,
-            description="Ответы с указанием имени, чтобы ИТ могли уточнить детали.",
+            description="IT can follow up on identified responses to find out what people need.",
             mode=SurveyMode.IDENTIFIED,
             status=SurveyStatus.ACTIVE,
-            audience=[division["ИТ"]],
+            audience=[division["IT"]],
             published=self._days_ago(1),
         )
-        responses += self._run(weekly, people, 0.5, 0.0, pending={demo})
-        responses += self._run(tools, people, 0.45, 0.4, departments=tools.audience_departments.all(), pending={demo})
+        responses += self._run(weekly, WEEKLY_STRUCTURE, people, 0.5, 0.0, pending={demo})
+        responses += self._run(
+            tools, TOOLS_STRUCTURE, people, 0.45, 0.4, departments=tools.audience_departments.all(), pending={demo}
+        )
 
         # The next eNPS survey waits for its start; two drafts wait for publishing.
         start = self._days_ago(-8)
@@ -639,13 +639,13 @@ class Command(BaseCommand):
         )
         onboarding = self._survey(
             hr2,
-            "Адаптация новых сотрудников",
+            "New Hire Onboarding",
             ONBOARDING_STRUCTURE,
-            description="Для тех, кто пришёл в компанию за последние три месяца.",
+            description="For employees who joined in the past three months.",
             mode=SurveyMode.IDENTIFIED,
             status=SurveyStatus.DRAFT,
         )
-        party = self._survey(hr, "Новогодний праздник: формат и пожелания", PARTY_STRUCTURE, status=SurveyStatus.DRAFT)
+        party = self._survey(hr, "Year-End Event Preferences", PARTY_STRUCTURE, status=SurveyStatus.DRAFT)
         created += [production, training, weekly, tools, scheduled, onboarding, party]
         return len(created), responses
 
@@ -654,11 +654,12 @@ class Command(BaseCommand):
     def _run(
         self,
         survey: Survey,
+        structure: list[dict[str, Any]],
         people: list[Person],
         completion: float,
         mood: float,
         *,
-        departments: Any = None,
+        departments: Iterable[Department] | None = None,
         done: set[int] = frozenset(),
         pending: set[int] = frozenset(),
     ) -> int:
@@ -673,7 +674,9 @@ class Command(BaseCommand):
                 allowed |= department.subtree_ids()
 
         nodes = surveys.build_nodes(survey)
-        questions = {str(question.id): question for question in survey.questions.prefetch_related("options")}
+        questions = {}
+        for question, item in zip(survey.questions.order_by("order").prefetch_related("options"), structure, strict=True):
+            questions[str(question.id)] = (question, item["key"])
         rows = []
         for person in people:
             user = person.user
@@ -742,7 +745,7 @@ class Command(BaseCommand):
             survey_responses.append(response)
             score = max(0, min(10, round(rng.gauss(7.6 + mood + person.mood, 1.6))))
             answers += [
-                Answer(response=response, question=questions[key], **values)
+                Answer(response=response, question=questions[key][0], **values)
                 for key, values in self._walk(nodes, questions, score).items()
             ]
 
@@ -756,27 +759,29 @@ class Command(BaseCommand):
 
     # Walk the branching path with answers that follow the score from 0 to 10; return the stored
     # values of every answered question.
-    def _walk(self, nodes: list[Any], questions: dict[str, Any], score: int) -> dict[str, dict[str, Any]]:
+    def _walk(
+        self, nodes: list[surveys.QuestionNode], questions: dict[str, tuple[Question, str]], score: int
+    ) -> dict[str, dict[str, Any]]:
         positions = {node.key: index for index, node in enumerate(nodes)}
-        given: dict[str, dict[str, Any]] = {}
         stored: dict[str, dict[str, Any]] = {}
         index: int | None = 0 if nodes else None
         while index is not None:
             node = nodes[index]
-            values = self._answer(questions[node.key], score)
-            given[node.key] = {
+            question, key = questions[node.key]
+            values = self._answer(question, key, score)
+            answer = {
                 "options": [str(option) for option in values["selected_options"]],
                 "number": values["number"],
                 "text": values["text"],
             }
             if values["selected_options"] or values["number"] is not None or values["text"]:
                 stored[node.key] = values
-            target = surveys.next_key(nodes, index, given[node.key])
+            target = surveys.next_key(nodes, index, answer)
             index = positions.get(target) if target is not None else None
         return stored
 
     # Return one answer. Options of single choice questions go from the best to the worst answer.
-    def _answer(self, question: Any, score: int) -> dict[str, Any]:
+    def _answer(self, question: Question, key: str, score: int) -> dict[str, Any]:
         rng = self.rng
         mood = score / 10
         values: dict[str, Any] = {"selected_options": [], "number": None, "text": ""}
@@ -785,7 +790,7 @@ class Command(BaseCommand):
         if question.kind == QuestionKind.ENPS:
             values["number"] = score
         elif question.kind == QuestionKind.SCALE:
-            if question.text in REVERSED_SCALES:
+            if key in REVERSED_SCALES:
                 mood = 1 - mood
             value = round(question.scale_min + mood * (question.scale_max - question.scale_min) + rng.gauss(0, 0.6))
             values["number"] = max(question.scale_min, min(question.scale_max, value))
@@ -799,7 +804,7 @@ class Command(BaseCommand):
                 chosen.append(rng.choices(options, weights=weights)[0])
             values["selected_options"] = sorted(set(chosen), key=options.index)
         else:
-            pool = TEXT_ANSWERS.get(question.text)
+            pool = TEXT_ANSWERS.get(key)
             if pool and (question.is_required or rng.random() < 0.55):
                 values["text"] = rng.choice(pool)
         return values
@@ -807,7 +812,7 @@ class Command(BaseCommand):
     # Feedback
 
     def _create_feedback(self, people: list[Person]) -> int:
-        demo = next(person.user for person in people if person.user.username == "a.smirnova")
+        demo = next(person.user for person in people if person.user.username == DEMO_EMPLOYEE)
         authors = [person.user for person in people if person.user.is_active and person.user.role == UserRole.EMPLOYEE]
         for days_ago, category, text, anonymous, status, reply, mine in FEEDBACK:
             created = self._days_ago(days_ago, hour=self.rng.randint(9, 18))
