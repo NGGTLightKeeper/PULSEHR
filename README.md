@@ -1,5 +1,7 @@
 # PULSEHR
 
+This project helps HR teams understand how employees feel about their work. Employees can answer short surveys anonymously or with their username, and share feedback between surveys. HR teams can compare results across departments and track changes in morale over time.
+
 ## Installing
 
 ```
@@ -32,3 +34,7 @@ Linux: `python3 -m venv .venv` and `.venv/bin/pip install -r requirements.txt`.
 - `host`, `port`, `site_url` - Site domain
 - `allowed_email_domains` - Allowed e-mali domains ("" - any)
 - `quiet_hours_enabled`, `quiet_hours` — Dont send notifications in quiet hours
+
+## License
+
+This project is licensed under the [MIT License](LICENSE.md).
